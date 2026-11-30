@@ -564,6 +564,7 @@ function openDialog(task){
  const series=task?.seriesId?recurring.find(r=>r.id===task.seriesId):null;
  editId=task?.id??null;editingDate=task?.date??null;editingSeriesId=series?.id??null;
  $('#dialog-title').textContent=series?'Редактировать повторение':task?'Редактировать задачу':'Новая задача';
+ $('#task-title').setCustomValidity('');
  $('#task-title').value=task?.title??'';$('#task-date').value=task?.date??selectedDate;$('#task-priority').value=task?.priority??'normal';$('#task-time').value=task?.time??'';
  const palette=categoryPalette();
  $('#task-category').value=task?.category??'';
@@ -587,15 +588,26 @@ function openDialog(task){
 ['#add-top','#add-small','#add-bottom'].forEach(s=>$(s).onclick=()=>openDialog());$('#close-dialog').onclick=()=>$('#task-dialog').close();$('#task-dialog').addEventListener('click',e=>{if(e.target===$('#task-dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}});
 $('#task-form').onsubmit=e=>{
  e.preventDefault();if(!canChange({date:editingDate??$('#task-date').value})||!canChange({date:$('#task-date').value}))return;const title=$('#task-title').value.trim();if(!title){$('#task-title').setCustomValidity('Напиши название задачи');$('#task-title').reportValidity();return}
- appendPendingExercises();
- const data={title,date:$('#task-date').value,priority:$('#task-priority').value,category:$('#task-category').value.trim(),categoryColor:$('#task-category-color').value,time:$('#task-time').value,notes:$('#task-notes').value.trim(),subtasks:draftSubtasks,kind:$('#task-kind').value,exercises:draftExercises.map((item,position)=>({...item,position}))};
+ const workout=$('#task-kind').value==='workout';
+ if(workout){
+  const unnamed=draftExercises.findIndex(exercise=>!exercise.name.trim()&&exercise.details.trim());
+  if(unnamed!==-1){
+   const input=$('#exercise-draft').children[unnamed].querySelector('input');
+   input.setCustomValidity('Укажи название упражнения или удали эту строку');
+   input.reportValidity();
+   input.setCustomValidity('');
+   return;
+  }
+  appendPendingExercises();
+ }
+ const data={title,date:$('#task-date').value,priority:$('#task-priority').value,category:$('#task-category').value.trim(),categoryColor:$('#task-category-color').value,time:$('#task-time').value,notes:$('#task-notes').value.trim(),subtasks:draftSubtasks,kind:$('#task-kind').value,exercises:draftExercises.filter(item=>item.name.trim()).map((item,position)=>({...item,position}))};
  const repeatMode=$('#task-repeat').value;
  const repeat=repeatMode!=='none';
  const interval=repeatMode==='daily'?1:Number($('#repeat-interval').value);
  if(repeat&&(!Number.isInteger(interval)||interval<1||interval>52))return;
  const selectedDays=repeatMode==='weekday'?[weekdayIndex(data.date)]:repeatMode==='daily'?[0,1,2,3,4,5,6]:
   [...document.querySelectorAll('#repeat-days input:checked')].map(c=>Number(c.value));
- if(repeat&&!selectedDays.length){$('#repeat-error').hidden=false;return}
+ if(repeat&&!selectedDays.length){$('#repeat-error').hidden=false;$('#repeat-days input').focus();return}
  let series=recurring.find(r=>r.id===editingSeriesId);
  if(editId&&!series&&!tasks.some(t=>t.id===editId))return;
  const keepSchedule=series&&data.date===editingStartDate&&repeatInterval(series)===interval;
@@ -711,8 +723,6 @@ function renderExerciseDraft(){
    input.value=exercise[key]??'';
    input.placeholder=placeholder;
    input.maxLength=120;
-   input.required=key==='name';
-   if(input.required)input.pattern='.*\\S.*';
    input.oninput=()=>exercise[key]=input.value;
    if(key==='name')input.onpaste=event=>{
     const text=event.clipboardData?.getData('text/plain');
