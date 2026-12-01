@@ -537,6 +537,29 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
 @media (pointer: coarse) {
   .task-reorderable { -webkit-touch-callout: none; -webkit-user-select: none; }
 }
+
+.balance-top .donut-layout {
+  justify-content: flex-start;
+  gap: clamp(14px, 3vw, 24px);
+  margin-top: 16px;
+}
+.balance-top .donut {
+  transform: none;
+  box-shadow: none;
+}
+.balance-top .legend {
+  flex: 0 1 124px;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.balance-top .legend > div {
+  margin: 0;
+  font-size: 11px;
+}
+.balance-top .legend b {
+  font-variant-numeric: tabular-nums;
+}
 </style></head>
 <body><aside class="sidebar"><a class="brand" href="#" aria-label="День — личный ежедневник"><img class="brand-mascot" src="denman-transparent.png" alt="Деньмен — утка в маске с ежедневником"><span class="brand-word">день</span></a><button class="workspace account-workspace" id="account-sidebar" type="button"><div class="avatar" id="account-avatar">Д</div><div><span id="account-name">Личное пространство</span><small id="account-caption">Гостевой режим</small></div></button><div class="nav-label">ЕЖЕДНЕВНИК</div><nav><button class="nav active" data-view="today">◷ <span>Мой день</span></button><button class="nav" data-view="all">☷ <span>Все задачи</span></button><button class="nav" data-view="todo">☑ <span>Список дел</span><b id="all-count"></b></button><button class="nav" data-view="settings" type="button">⚙ <span>Настройки</span></button></nav><div class="sidebar-note mascot-note"><button type="button" class="mascot-sticker" id="mascot-button" aria-label="Деньмен машет крылом"><span class="mascot-sprite" aria-hidden="true"></span></button><p>Меняй свою жизнь шаг за шагом.</p></div><div class="local-info"><i></i> <span id="sync-status" role="status">Гостевой режим</span><small id="sync-caption">Данные хранятся в этом браузере</small></div></aside>
 <main><header><div class="breadcrumb"><img class="mobile-mascot" src="denman-transparent.png" alt="Деньмен"></div><div class="header-actions"><button id="sync-quick" class="sync-strip" type="button" aria-label="Аккаунт и синхронизация"><span class="sync-strip-dot"></span><span><b id="sync-quick-title">Гостевой режим</b><small id="sync-quick-caption">Войди, чтобы сохранять записи на всех устройствах</small></span><span id="sync-quick-action">Войти ↗</span></button><button id="account-open" class="theme-toggle" type="button"><span aria-hidden="true">◎</span><span class="theme-toggle-label" id="account-button-label">Войти</span></button><span class="today-date" id="today-date"></span></div></header><div id="journal-screen" data-view="today"><section class="intro"><button class="primary" id="add-top">＋ Новая задача</button></section>
