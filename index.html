@@ -629,12 +629,18 @@ function enableTaskReordering(row,title,task,group){
  row.dataset.taskOrderId=task.id;
  function reorder(next){
   if(next===index||next<0||next>=group.length||!row.isConnected||!canChange(task))return;
-  group.splice(next,0,group.splice(index,1)[0]);
-  group.forEach((item,position)=>{
-   const target=item.seriesId?recurring.find(series=>series.id===item.seriesId):tasks.find(entry=>entry.id===item.id);
-   if(!target)return;
-   if(item.seriesId)(target.dayPositions??={})[item.date]=position;
-   else target.dayPosition=position;
+  const targets=group.map(item=>item.seriesId
+   ?recurring.find(series=>series.id===item.seriesId)
+   :tasks.find(entry=>entry.id===item.id));
+  if(targets.some(target=>!target))return;
+  const moving=new Set(targets);
+  const ordered=[...tasks.filter(entry=>entry.kind!=='todo'),...recurring].sort((a,b)=>
+   (a.dayPosition??Infinity)-(b.dayPosition??Infinity)||(a.time||'24:00').localeCompare(b.time||'24:00'));
+  targets.splice(next,0,targets.splice(index,1)[0]);
+  let targetIndex=0;
+  ordered.forEach((entry,position)=>{
+   const target=moving.has(entry)?targets[targetIndex++]:entry;
+   target.dayPosition=position;
   });
   save();
   render();
@@ -715,7 +721,7 @@ function enableTaskReordering(row,title,task,group){
   drag.timer=setTimeout(()=>{
    if(!row.isConnected){finish(false);return}
    move(drag.pointerY);
-  },2000);
+  },600);
  },{passive:true});
  row.addEventListener('contextmenu',event=>{
   if(drag?.touchId!==undefined)event.preventDefault();
@@ -840,8 +846,8 @@ $('#task-form').onsubmit=e=>{
  if(series&&isPast(series.startDate))series=forkSeries(series);
  if(repeat){
   if(series){Object.assign(series,{title,priority:data.priority,category:data.category,categoryColor:data.categoryColor,time:data.time,startDate,repeatInterval:interval,repeatAnchor:anchor,weekdays:selectedDays,notes:data.notes,subtasks:data.subtasks,kind:data.kind,exercises:data.exercises})}
-  else {const original=tasks.find(t=>t.id===editId);const completed={};if(original?.done&&selectedDays.includes((new Date(original.date+'T12:00:00').getDay()+6)%7))completed[original.date]=true;recurring.push({id:crypto.randomUUID(),title,priority:data.priority,category:data.category,categoryColor:data.categoryColor,time:data.time,startDate,repeatInterval:interval,repeatAnchor:anchor,weekdays:selectedDays,completed,skipped:[],exerciseCompletion:original?.exerciseCompletion?{[original.date]:original.exerciseCompletion}:{},notes:data.notes,subtasks:data.subtasks,kind:data.kind,exercises:data.exercises,subtaskCompletion:original?.date?{[original.date]:Object.fromEntries(data.subtasks.map(s=>[s.id,!!s.done]))}:{}});if(original)tasks=tasks.filter(t=>t.id!==editId)}
- }else if(series){recurring=recurring.filter(r=>r.id!==series.id);tasks.push({...data,id:crypto.randomUUID(),done:!!series.completed[data.date],exerciseCompletion:series.exerciseCompletion?.[data.date]??{}})}
+  else {const original=tasks.find(t=>t.id===editId);const completed={};if(original?.done&&selectedDays.includes((new Date(original.date+'T12:00:00').getDay()+6)%7))completed[original.date]=true;recurring.push({id:crypto.randomUUID(),title,priority:data.priority,category:data.category,categoryColor:data.categoryColor,time:data.time,startDate,repeatInterval:interval,repeatAnchor:anchor,weekdays:selectedDays,dayPosition:original?.dayPosition,completed,skipped:[],exerciseCompletion:original?.exerciseCompletion?{[original.date]:original.exerciseCompletion}:{},notes:data.notes,subtasks:data.subtasks,kind:data.kind,exercises:data.exercises,subtaskCompletion:original?.date?{[original.date]:Object.fromEntries(data.subtasks.map(s=>[s.id,!!s.done]))}:{}});if(original)tasks=tasks.filter(t=>t.id!==editId)}
+ }else if(series){recurring=recurring.filter(r=>r.id!==series.id);tasks.push({...data,id:crypto.randomUUID(),done:!!series.completed[data.date],dayPosition:series.dayPosition??series.dayPositions?.[data.date],exerciseCompletion:series.exerciseCompletion?.[data.date]??{}})}
  else if(editId)Object.assign(tasks.find(t=>t.id===editId),data);else tasks.push({...data,id:crypto.randomUUID(),done:false});
  save();$('#task-dialog').close();render();toast(repeat?'Повторение сохранено: '+seriesLabel({weekdays:selectedDays,repeatInterval:interval}):'Задача сохранена');
 };$('#task-title').oninput=()=>$('#task-title').setCustomValidity('');
@@ -1128,7 +1134,7 @@ function allTasks(){
   }
  }
  const instances=[];
- recurring.forEach(r=>{for(const date of dates){if(!occursOn(r,date))continue;instances.push({id:r.id+':'+date,seriesId:r.id,kind:r.kind,exercises:r.exercises,title:r.title,priority:r.priority,category:r.category,categoryColor:r.categoryColor,time:r.time,exerciseCompletion:r.exerciseCompletion?.[date],dayPosition:r.dayPositions?.[date],date,done:!!r.completed[date],notes:r.notes??'',subtasks:(r.subtasks??[]).map(s=>({...s,done:!!r.subtaskCompletion?.[date]?.[s.id]}))})}});
+ recurring.forEach(r=>{for(const date of dates){if(!occursOn(r,date))continue;instances.push({id:r.id+':'+date,seriesId:r.id,kind:r.kind,exercises:r.exercises,title:r.title,priority:r.priority,category:r.category,categoryColor:r.categoryColor,time:r.time,exerciseCompletion:r.exerciseCompletion?.[date],dayPosition:r.dayPosition??r.dayPositions?.[date],date,done:!!r.completed[date],notes:r.notes??'',subtasks:(r.subtasks??[]).map(s=>({...s,done:!!r.subtaskCompletion?.[date]?.[s.id]}))})}});
  return [...tasks.filter(task=>task.kind!=='todo'),...instances].map(task=>{
   if(!hasExercises(task))return task;
   const {done,total}=workoutProgress(task);
