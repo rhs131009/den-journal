@@ -535,7 +535,7 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
   outline-offset: -1px;
 }
 @media (pointer: coarse) {
-  .task-reorderable { -webkit-touch-callout: none; -webkit-user-select: none; }
+  .task-reorderable, .task-reorderable .task-open { -webkit-touch-callout: none; -webkit-user-select: none; }
 }
 
 .balance-top .donut-layout {
@@ -654,12 +654,12 @@ function enableTaskReordering(row,title,task,group){
  },true);
  function start(y){
   suppressClick=false;
-  drag={y,destination:index,active:false,rows:[...row.parentElement.querySelectorAll(task.done?'.task.done':'.task:not(.done)')]};
+  drag={y,scrollY:window.scrollY,destination:index,active:false,rows:[...row.parentElement.querySelectorAll(task.done?'.task.done':'.task:not(.done)')]};
  }
  function move(y){
   drag.active=true;
   row.classList.add('task-reordering');
-  row.style.transform=`translateY(${y-drag.y}px)`;
+  row.style.transform=`translateY(${y-drag.y+window.scrollY-drag.scrollY}px)`;
   drag.marker?.classList.remove('task-drop-before','task-drop-after');
   drag.destination=index;
   for(const [position,candidate] of drag.rows.entries()){
@@ -674,8 +674,9 @@ function enableTaskReordering(row,title,task,group){
  }
  function finish(commit){
   if(!drag)return;
-  const {active,destination,marker,timer}=drag;
+  const {active,destination,marker,timer,frame}=drag;
   clearTimeout(timer);
+  cancelAnimationFrame(frame);
   drag=null;
   marker?.classList.remove('task-drop-before','task-drop-after');
   row.classList.remove('task-reordering');
@@ -705,25 +706,51 @@ function enableTaskReordering(row,title,task,group){
   window.addEventListener('pointercancel',stop);
  };
  row.addEventListener('touchstart',event=>{
-  if(event.touches.length!==1||event.target.closest('.check'))return;
-  start(event.touches[0].clientY);
-  drag.timer=setTimeout(()=>move(drag.y),2000);
+  if(event.touches.length!==1){finish(false);return}
+  if(event.target.closest('.check'))return;
+  const touch=event.touches[0];
+  start(touch.clientY);
+  drag.touchId=touch.identifier;
+  drag.pointerY=touch.clientY;
+  drag.timer=setTimeout(()=>{
+   if(!row.isConnected){finish(false);return}
+   move(drag.pointerY);
+  },2000);
  },{passive:true});
  row.addEventListener('contextmenu',event=>{
-  if(drag?.timer)event.preventDefault();
+  if(drag?.touchId!==undefined)event.preventDefault();
  });
+ function scrollWhileDragging(){
+  if(!drag||!row.isConnected){finish(false);return}
+  const edge=72;
+  const y=drag.pointerY;
+  const before=window.scrollY;
+  if(y<edge)window.scrollBy(0,-8);
+  else if(y>window.innerHeight-edge)window.scrollBy(0,8);
+  if(window.scrollY!==before)move(y);
+  drag.frame=requestAnimationFrame(scrollWhileDragging);
+ }
  row.addEventListener('touchmove',event=>{
-  if(!drag)return;
-  if(event.touches.length!==1||!event.cancelable){finish(false);return}
-  const y=event.touches[0].clientY;
+  if(drag?.touchId===undefined)return;
+  const touch=event.touches[0];
+  if(event.touches.length!==1||touch.identifier!==drag.touchId||!event.cancelable){
+   finish(false);
+   return;
+  }
+  drag.pointerY=touch.clientY;
   if(!drag.active){
-   if(Math.abs(y-drag.y)>6)finish(false);
+   if(Math.abs(drag.pointerY-drag.y)>10)finish(false);
    return;
   }
   event.preventDefault();
-  move(y);
+  move(drag.pointerY);
+  if(drag.frame===undefined)drag.frame=requestAnimationFrame(scrollWhileDragging);
  },{passive:false});
- row.addEventListener('touchend',()=>finish(true));
+ row.addEventListener('touchend',event=>{
+  if(!drag||![...event.changedTouches].some(touch=>touch.identifier===drag.touchId))return;
+  if(drag.active&&event.cancelable)event.preventDefault();
+  finish(true);
+ },{passive:false});
  row.addEventListener('touchcancel',()=>finish(false));
 }
 const categoryDefaults=new Map([['Работа','#9faec5'],['Личное','#a2b885'],['Здоровье','#d5bb94'],['Учёба','#baa5c7']]);
