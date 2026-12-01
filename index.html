@@ -589,6 +589,9 @@ function canChange(task){
  toast('Этот день уже прошёл. Задача доступна только для просмотра.');
  return false;
 }
+function canMarkCompletion(date){
+ return !date||date>=lastPastDate();
+}
 function scoped(){
  const list=allTasks();
  if(view==='all')return list;
@@ -619,7 +622,7 @@ function render(){renderCompleted();renderTodos();renderCalendar();$('#notes').r
   heading.textContent='Выполненные';
   $('#task-list').append(heading);
  }
- const row=document.createElement('div');row.className='task'+(t.done?' done':'');const check=document.createElement('button');check.className='check';check.textContent=t.done?'✓':'';check.setAttribute('aria-label',(hasExercises(t)?'Открыть упражнения: ':t.done?'Вернуть в планы: ':'Завершить: ')+t.title);check.setAttribute('aria-pressed',t.done);check.disabled=isPast(t.date);check.onclick=()=>{if(!canChange(t))return;if(hasExercises(t)){openDetails(t.id);return}if(t.seriesId){const series=recurring.find(r=>r.id===t.seriesId);series.completed[t.date]=!t.done}else t.done=!t.done;save();render()};const body=document.createElement('div');body.className='task-body';const title=document.createElement('button');title.type='button';title.className='task-title task-open';title.textContent=t.title+' ›';title.setAttribute('aria-label','Открыть задачу: '+t.title);title.onclick=()=>openDetails(t.id);const meta=document.createElement('div');meta.className='task-meta';const cat=document.createElement('span');cat.className='category'+(t.category==='Работа'?' work':t.category==='Здоровье'?' health':'');cat.textContent=t.category;const dot=document.createElement('i');dot.className='priority '+t.priority;const priority=document.createElement('span');priority.textContent=priorities[t.priority];if(t.category){if(t.categoryColor){cat.style.setProperty('--category-color',t.categoryColor);cat.classList.add('custom-category')}meta.append(cat)}meta.append(dot,priority);if(t.time){const time=document.createElement('time');time.textContent=t.time;meta.append(time)}if(t.kind==='workout'){const badge=document.createElement('span');badge.className='recurring-badge';badge.textContent=hasExercises(t)?'Тренировка · '+workoutProgress(t).percent+'%':'Тренировка';meta.append(badge)}if(t.seriesId){const badge=document.createElement('span');badge.className='recurring-badge';badge.textContent='↻ '+seriesLabel(recurring.find(r=>r.id===t.seriesId));meta.append(badge)}if(view!=='today'){const d=document.createElement('span');d.textContent=labelDate(t.date);meta.append(d)}if(t.notes){const detail=document.createElement('span');detail.className='subtask-summary';detail.textContent='✎ Заметки';meta.append(detail)}body.append(title,meta);row.append(check,body);
+ const row=document.createElement('div');row.className='task'+(t.done?' done':'');const check=document.createElement('button');check.className='check';check.textContent=t.done?'✓':'';check.setAttribute('aria-label',(hasExercises(t)?'Открыть упражнения: ':t.done?'Вернуть в планы: ':'Завершить: ')+t.title);check.setAttribute('aria-pressed',t.done);check.disabled=!canMarkCompletion(t.date);check.onclick=()=>{if(!canMarkCompletion(t.date))return;if(hasExercises(t)){openDetails(t.id);return}if(t.seriesId){const series=recurring.find(r=>r.id===t.seriesId);series.completed[t.date]=!t.done}else t.done=!t.done;save();render()};const body=document.createElement('div');body.className='task-body';const title=document.createElement('button');title.type='button';title.className='task-title task-open';title.textContent=t.title+' ›';title.setAttribute('aria-label','Открыть задачу: '+t.title);title.onclick=()=>openDetails(t.id);const meta=document.createElement('div');meta.className='task-meta';const cat=document.createElement('span');cat.className='category'+(t.category==='Работа'?' work':t.category==='Здоровье'?' health':'');cat.textContent=t.category;const dot=document.createElement('i');dot.className='priority '+t.priority;const priority=document.createElement('span');priority.textContent=priorities[t.priority];if(t.category){if(t.categoryColor){cat.style.setProperty('--category-color',t.categoryColor);cat.classList.add('custom-category')}meta.append(cat)}meta.append(dot,priority);if(t.time){const time=document.createElement('time');time.textContent=t.time;meta.append(time)}if(t.kind==='workout'){const badge=document.createElement('span');badge.className='recurring-badge';badge.textContent=hasExercises(t)?'Тренировка · '+workoutProgress(t).percent+'%':'Тренировка';meta.append(badge)}if(t.seriesId){const badge=document.createElement('span');badge.className='recurring-badge';badge.textContent='↻ '+seriesLabel(recurring.find(r=>r.id===t.seriesId));meta.append(badge)}if(view!=='today'){const d=document.createElement('span');d.textContent=labelDate(t.date);meta.append(d)}if(t.notes){const detail=document.createElement('span');detail.className='subtask-summary';detail.textContent='✎ Заметки';meta.append(detail)}body.append(title,meta);row.append(check,body);
  const group=groups[Number(t.done)];
  if(view==='today'&&!isPast(t.date)&&group.length>1)enableTaskReordering(row,title,t,group);
  $('#task-list').append(row)})}
@@ -1224,10 +1227,10 @@ function renderDetails(){
    const label=document.createElement('label');
    const check=document.createElement('input');
    check.type='checkbox';
-   check.disabled=isPast(task.date);
+   check.disabled=!canMarkCompletion(task.date);
    check.checked=!!task.exerciseCompletion?.[exercise.id];
    check.onchange=()=>{
-    if(!canChange(task)){check.checked=!check.checked;return}
+    if(!canMarkCompletion(task.date)){check.checked=!check.checked;return}
     const target=task.seriesId?recurring.find(r=>r.id===task.seriesId):tasks.find(t=>t.id===task.id);
     if(!target)return;
     target.exerciseCompletion??={};
@@ -1256,7 +1259,7 @@ function renderDetails(){
  $('#detail-note-input').readOnly=isPast(task.date);
  $('#detail-edit').hidden=isPast(task.date);
  $('#detail-delete').hidden=isPast(task.date);
- $('#detail-hint').textContent=isPast(task.date)?'Этот день уже прошёл. Только просмотр.':task.seriesId?'Заметка общая для всех повторений этой задачи.':'Твоё место для программы, идей и деталей.';
+ $('#detail-hint').textContent=isPast(task.date)?(canMarkCompletion(task.date)?'Сегодня ещё можно отметить выполнение за вчера.':'Этот день уже прошёл. Только просмотр.'):task.seriesId?'Заметка общая для всех повторений этой задачи.':'Твоё место для программы, идей и деталей.';
 
 }
 function noteText(task){
