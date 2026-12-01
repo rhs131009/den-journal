@@ -519,6 +519,24 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
   .day-widgets.editing > [data-widget="tasks"] { cursor: default; touch-action: auto; }
   .day-widgets.editing > [data-widget="tasks"] > .widget-controls { display: none; }
 }
+
+.task-reorderable, .task-reorderable .task-open { cursor: grab; user-select: none; }
+.task-reordering {
+  position: relative;
+  z-index: 2;
+  background: var(--bg);
+  box-shadow: 0 6px 20px #0003;
+}
+.task-reordering, .task-reordering .task-open { cursor: grabbing; }
+.task-drop-before { box-shadow: inset 0 2px var(--app-accent); }
+.task-drop-after { box-shadow: inset 0 -2px var(--app-accent); }
+.task-reordering {
+  outline: 1px solid var(--app-accent);
+  outline-offset: -1px;
+}
+@media (pointer: coarse) {
+  .task-reorderable { -webkit-touch-callout: none; -webkit-user-select: none; }
+}
 </style></head>
 <body><aside class="sidebar"><a class="brand" href="#" aria-label="День — личный ежедневник"><img class="brand-mascot" src="denman-transparent.png" alt="Деньмен — утка в маске с ежедневником"><span class="brand-word">день</span></a><button class="workspace account-workspace" id="account-sidebar" type="button"><div class="avatar" id="account-avatar">Д</div><div><span id="account-name">Личное пространство</span><small id="account-caption">Гостевой режим</small></div></button><div class="nav-label">ЕЖЕДНЕВНИК</div><nav><button class="nav active" data-view="today">◷ <span>Мой день</span></button><button class="nav" data-view="all">☷ <span>Все задачи</span></button><button class="nav" data-view="todo">☑ <span>Список дел</span><b id="all-count"></b></button><button class="nav" data-view="settings" type="button">⚙ <span>Настройки</span></button></nav><div class="sidebar-note mascot-note"><button type="button" class="mascot-sticker" id="mascot-button" aria-label="Деньмен машет крылом"><span class="mascot-sprite" aria-hidden="true"></span></button><p>Меняй свою жизнь шаг за шагом.</p></div><div class="local-info"><i></i> <span id="sync-status" role="status">Гостевой режим</span><small id="sync-caption">Данные хранятся в этом браузере</small></div></aside>
 <main><header><div class="breadcrumb"><img class="mobile-mascot" src="denman-transparent.png" alt="Деньмен"></div><div class="header-actions"><button id="sync-quick" class="sync-strip" type="button" aria-label="Аккаунт и синхронизация"><span class="sync-strip-dot"></span><span><b id="sync-quick-title">Гостевой режим</b><small id="sync-quick-caption">Войди, чтобы сохранять записи на всех устройствах</small></span><span id="sync-quick-action">Войти ↗</span></button><button id="account-open" class="theme-toggle" type="button"><span aria-hidden="true">◎</span><span class="theme-toggle-label" id="account-button-label">Войти</span></button><span class="today-date" id="today-date"></span></div></header><div id="journal-screen" data-view="today"><section class="intro"><button class="primary" id="add-top">＋ Новая задача</button></section>
@@ -569,14 +587,120 @@ function renderCompleted(){
  }
  if(!completed.length)list.textContent='Пока нет выполненных задач';
 }
-function render(){renderCompleted();renderTodos();renderCalendar();$('#notes').readOnly=view==='today'&&isPast(selectedDate);for(const id of ['#add-top','#add-small','#add-bottom'])$(id).hidden=view==='today'&&isPast(selectedDate);renderAnalytics();const day=allTasks().filter(t=>t.date===selectedDate),week=allTasks().filter(t=>days.includes(t.date));const done=day.filter(t=>t.done).length,pct=Math.round(journalProgress(day));$('#day-pct').textContent=pct+'%';$('#day-count').textContent=`${done} из ${day.length} задач`;$('#day-bar').style.width=pct+'%';$('#week-done').textContent=week.filter(t=>t.done).length;$('#week-total').textContent=`из ${week.length} задач выполнено`;$('#all-count').textContent=undatedTasks().filter(t=>!t.done).length;$('#mini-bars').replaceChildren();$('#chart').replaceChildren();days.forEach((key,i)=>{const total=week.filter(t=>t.date===key),n=total.filter(t=>t.done).length,percent=journalProgress(total);const bar=document.createElement('i');bar.style.height=Math.max(12,percent)+'%';bar.title=`${labelDate(key)}: ${n} из ${total.length}`;$('#mini-bars').append(bar);const col=document.createElement('div');col.className='chart-col'+(key===today?' today':'');col.title=bar.title;const b=document.createElement('div');b.className='chart-bar';b.style.height=Math.max(5,percent)+'%';const l=document.createElement('label');l.textContent=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i];col.append(b,l);$('#chart').append(col)});$('#week-summary').textContent=week.length?`Выполнено ${Math.round(journalProgress(week))}% планов недели`:'На этой неделе пока нет задач';const list=scoped().filter(t=>!t.done||view==='today');$('#task-count').textContent=list.length;$('#remaining').textContent=`Осталось: ${list.filter(t=>!t.done).length}`;const visible=list.filter(t=>view!=='today'||filter==='all'||(filter==='done'?t.done:!t.done)).sort((a,b)=>Number(a.done)-Number(b.done)||a.date.localeCompare(b.date)||(a.time||'24:00').localeCompare(b.time||'24:00'));$('#task-list').replaceChildren();if(!visible.length){const e=document.createElement('div');e.className='empty';e.textContent=view!=='today'?'Пока нет задач':filter==='done'?'Здесь появятся выполненные дела':filter==='open'?'Всё готово. Можно выдохнуть':'Пока чистый лист. Каким будет твой день?';$('#task-list').append(e)}visible.forEach((t,index)=>{
+function render(){renderCompleted();renderTodos();renderCalendar();$('#notes').readOnly=view==='today'&&isPast(selectedDate);for(const id of ['#add-top','#add-small','#add-bottom'])$(id).hidden=view==='today'&&isPast(selectedDate);renderAnalytics();const day=allTasks().filter(t=>t.date===selectedDate),week=allTasks().filter(t=>days.includes(t.date));const done=day.filter(t=>t.done).length,pct=Math.round(journalProgress(day));$('#day-pct').textContent=pct+'%';$('#day-count').textContent=`${done} из ${day.length} задач`;$('#day-bar').style.width=pct+'%';$('#week-done').textContent=week.filter(t=>t.done).length;$('#week-total').textContent=`из ${week.length} задач выполнено`;$('#all-count').textContent=undatedTasks().filter(t=>!t.done).length;$('#mini-bars').replaceChildren();$('#chart').replaceChildren();days.forEach((key,i)=>{const total=week.filter(t=>t.date===key),n=total.filter(t=>t.done).length,percent=journalProgress(total);const bar=document.createElement('i');bar.style.height=Math.max(12,percent)+'%';bar.title=`${labelDate(key)}: ${n} из ${total.length}`;$('#mini-bars').append(bar);const col=document.createElement('div');col.className='chart-col'+(key===today?' today':'');col.title=bar.title;const b=document.createElement('div');b.className='chart-bar';b.style.height=Math.max(5,percent)+'%';const l=document.createElement('label');l.textContent=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i];col.append(b,l);$('#chart').append(col)});$('#week-summary').textContent=week.length?`Выполнено ${Math.round(journalProgress(week))}% планов недели`:'На этой неделе пока нет задач';const list=scoped().filter(t=>!t.done||view==='today');$('#task-count').textContent=list.length;$('#remaining').textContent=`Осталось: ${list.filter(t=>!t.done).length}`;const visible=list.filter(t=>view!=='today'||filter==='all'||(filter==='done'?t.done:!t.done)).sort((a,b)=>Number(a.done)-Number(b.done)||(view==='today'?(a.dayPosition??Infinity)-(b.dayPosition??Infinity):0)||a.date.localeCompare(b.date)||(a.time||'24:00').localeCompare(b.time||'24:00'));$('#task-list').replaceChildren();if(!visible.length){const e=document.createElement('div');e.className='empty';e.textContent=view!=='today'?'Пока нет задач':filter==='done'?'Здесь появятся выполненные дела':filter==='open'?'Всё готово. Можно выдохнуть':'Пока чистый лист. Каким будет твой день?';$('#task-list').append(e)}const groups=[visible.filter(task=>!task.done),visible.filter(task=>task.done)];visible.forEach((t,index)=>{
  if(t.done&&!visible[index-1]?.done){
   const heading=document.createElement('h3');
   heading.className='completed-tasks-heading';
   heading.textContent='Выполненные';
   $('#task-list').append(heading);
  }
- const row=document.createElement('div');row.className='task'+(t.done?' done':'');const check=document.createElement('button');check.className='check';check.textContent=t.done?'✓':'';check.setAttribute('aria-label',(hasExercises(t)?'Открыть упражнения: ':t.done?'Вернуть в планы: ':'Завершить: ')+t.title);check.setAttribute('aria-pressed',t.done);check.disabled=isPast(t.date);check.onclick=()=>{if(!canChange(t))return;if(hasExercises(t)){openDetails(t.id);return}if(t.seriesId){const series=recurring.find(r=>r.id===t.seriesId);series.completed[t.date]=!t.done}else t.done=!t.done;save();render()};const body=document.createElement('div');body.className='task-body';const title=document.createElement('button');title.type='button';title.className='task-title task-open';title.textContent=t.title+' ›';title.setAttribute('aria-label','Открыть задачу: '+t.title);title.onclick=()=>openDetails(t.id);const meta=document.createElement('div');meta.className='task-meta';const cat=document.createElement('span');cat.className='category'+(t.category==='Работа'?' work':t.category==='Здоровье'?' health':'');cat.textContent=t.category;const dot=document.createElement('i');dot.className='priority '+t.priority;const priority=document.createElement('span');priority.textContent=priorities[t.priority];if(t.category){if(t.categoryColor){cat.style.setProperty('--category-color',t.categoryColor);cat.classList.add('custom-category')}meta.append(cat)}meta.append(dot,priority);if(t.time){const time=document.createElement('time');time.textContent=t.time;meta.append(time)}if(t.kind==='workout'){const badge=document.createElement('span');badge.className='recurring-badge';badge.textContent=hasExercises(t)?'Тренировка · '+workoutProgress(t).percent+'%':'Тренировка';meta.append(badge)}if(t.seriesId){const badge=document.createElement('span');badge.className='recurring-badge';badge.textContent='↻ '+seriesLabel(recurring.find(r=>r.id===t.seriesId));meta.append(badge)}if(view!=='today'){const d=document.createElement('span');d.textContent=labelDate(t.date);meta.append(d)}if(t.notes){const detail=document.createElement('span');detail.className='subtask-summary';detail.textContent='✎ Заметки';meta.append(detail)}body.append(title,meta);row.append(check,body);$('#task-list').append(row)})}
+ const row=document.createElement('div');row.className='task'+(t.done?' done':'');const check=document.createElement('button');check.className='check';check.textContent=t.done?'✓':'';check.setAttribute('aria-label',(hasExercises(t)?'Открыть упражнения: ':t.done?'Вернуть в планы: ':'Завершить: ')+t.title);check.setAttribute('aria-pressed',t.done);check.disabled=isPast(t.date);check.onclick=()=>{if(!canChange(t))return;if(hasExercises(t)){openDetails(t.id);return}if(t.seriesId){const series=recurring.find(r=>r.id===t.seriesId);series.completed[t.date]=!t.done}else t.done=!t.done;save();render()};const body=document.createElement('div');body.className='task-body';const title=document.createElement('button');title.type='button';title.className='task-title task-open';title.textContent=t.title+' ›';title.setAttribute('aria-label','Открыть задачу: '+t.title);title.onclick=()=>openDetails(t.id);const meta=document.createElement('div');meta.className='task-meta';const cat=document.createElement('span');cat.className='category'+(t.category==='Работа'?' work':t.category==='Здоровье'?' health':'');cat.textContent=t.category;const dot=document.createElement('i');dot.className='priority '+t.priority;const priority=document.createElement('span');priority.textContent=priorities[t.priority];if(t.category){if(t.categoryColor){cat.style.setProperty('--category-color',t.categoryColor);cat.classList.add('custom-category')}meta.append(cat)}meta.append(dot,priority);if(t.time){const time=document.createElement('time');time.textContent=t.time;meta.append(time)}if(t.kind==='workout'){const badge=document.createElement('span');badge.className='recurring-badge';badge.textContent=hasExercises(t)?'Тренировка · '+workoutProgress(t).percent+'%':'Тренировка';meta.append(badge)}if(t.seriesId){const badge=document.createElement('span');badge.className='recurring-badge';badge.textContent='↻ '+seriesLabel(recurring.find(r=>r.id===t.seriesId));meta.append(badge)}if(view!=='today'){const d=document.createElement('span');d.textContent=labelDate(t.date);meta.append(d)}if(t.notes){const detail=document.createElement('span');detail.className='subtask-summary';detail.textContent='✎ Заметки';meta.append(detail)}body.append(title,meta);row.append(check,body);
+ const group=groups[Number(t.done)];
+ if(view==='today'&&!isPast(t.date)&&group.length>1)enableTaskReordering(row,title,t,group);
+ $('#task-list').append(row)})}
+function enableTaskReordering(row,title,task,group){
+ row.classList.add('task-reorderable');
+ const index=group.indexOf(task);
+ row.dataset.taskOrderId=task.id;
+ function reorder(next){
+  if(next===index||next<0||next>=group.length||!row.isConnected||!canChange(task))return;
+  group.splice(next,0,group.splice(index,1)[0]);
+  group.forEach((item,position)=>{
+   const target=item.seriesId?recurring.find(series=>series.id===item.seriesId):tasks.find(entry=>entry.id===item.id);
+   if(!target)return;
+   if(item.seriesId)(target.dayPositions??={})[item.date]=position;
+   else target.dayPosition=position;
+  });
+  save();
+  render();
+ }
+ title.onkeydown=event=>{
+  if(!['ArrowUp','ArrowDown'].includes(event.key))return;
+  event.preventDefault();
+  reorder(index+(event.key==='ArrowDown'?1:-1));
+  if(!row.isConnected)document.querySelector(`[data-task-order-id="${CSS.escape(task.id)}"] .task-open`)?.focus();
+ };
+ let drag,suppressClick=false;
+ row.addEventListener('click',event=>{
+  if(!suppressClick)return;
+  suppressClick=false;
+  event.stopPropagation();
+  event.preventDefault();
+ },true);
+ function start(y){
+  suppressClick=false;
+  drag={y,destination:index,active:false,rows:[...row.parentElement.querySelectorAll(task.done?'.task.done':'.task:not(.done)')]};
+ }
+ function move(y){
+  drag.active=true;
+  row.classList.add('task-reordering');
+  row.style.transform=`translateY(${y-drag.y}px)`;
+  drag.marker?.classList.remove('task-drop-before','task-drop-after');
+  drag.destination=index;
+  for(const [position,candidate] of drag.rows.entries()){
+   if(candidate===row)continue;
+   const rect=candidate.getBoundingClientRect();
+   const center=rect.top+rect.height/2;
+   if(position<index&&y<center){drag.destination=position;break}
+   if(position>index&&y>center)drag.destination=position;
+  }
+  drag.marker=drag.destination===index?null:drag.rows[drag.destination];
+  drag.marker?.classList.add(drag.destination<index?'task-drop-before':'task-drop-after');
+ }
+ function finish(commit){
+  if(!drag)return;
+  const {active,destination,marker,timer}=drag;
+  clearTimeout(timer);
+  drag=null;
+  marker?.classList.remove('task-drop-before','task-drop-after');
+  row.classList.remove('task-reordering');
+  row.style.removeProperty('transform');
+  if(active){
+   suppressClick=true;
+   setTimeout(()=>{suppressClick=false},400);
+   if(commit)reorder(destination);
+  }
+ }
+ row.onpointerdown=event=>{
+  if(event.pointerType==='touch'||!event.isPrimary||event.button!==0||event.target.closest('.check'))return;
+  start(event.clientY);
+  const id=event.pointerId;
+  function track(event){
+   if(event.pointerId===id&&(drag.active||Math.abs(event.clientY-drag.y)>6))move(event.clientY);
+  }
+  function stop(event){
+   if(event.pointerId!==id)return;
+   window.removeEventListener('pointermove',track);
+   window.removeEventListener('pointerup',stop);
+   window.removeEventListener('pointercancel',stop);
+   finish(event.type==='pointerup');
+  }
+  window.addEventListener('pointermove',track);
+  window.addEventListener('pointerup',stop);
+  window.addEventListener('pointercancel',stop);
+ };
+ row.addEventListener('touchstart',event=>{
+  if(event.touches.length!==1||event.target.closest('.check'))return;
+  start(event.touches[0].clientY);
+  drag.timer=setTimeout(()=>move(drag.y),2000);
+ },{passive:true});
+ row.addEventListener('contextmenu',event=>{
+  if(drag?.timer)event.preventDefault();
+ });
+ row.addEventListener('touchmove',event=>{
+  if(!drag)return;
+  if(event.touches.length!==1||!event.cancelable){finish(false);return}
+  const y=event.touches[0].clientY;
+  if(!drag.active){
+   if(Math.abs(y-drag.y)>6)finish(false);
+   return;
+  }
+  event.preventDefault();
+  move(y);
+ },{passive:false});
+ row.addEventListener('touchend',()=>finish(true));
+ row.addEventListener('touchcancel',()=>finish(false));
+}
 const categoryDefaults=new Map([['Работа','#9faec5'],['Личное','#a2b885'],['Здоровье','#d5bb94'],['Учёба','#baa5c7']]);
 const defaultCategoryColor='#a2b885';
 function categoryPalette(){
@@ -952,7 +1076,7 @@ function allTasks(){
   }
  }
  const instances=[];
- recurring.forEach(r=>{for(const date of dates){if(!occursOn(r,date))continue;instances.push({id:r.id+':'+date,seriesId:r.id,kind:r.kind,exercises:r.exercises,title:r.title,priority:r.priority,category:r.category,categoryColor:r.categoryColor,time:r.time,exerciseCompletion:r.exerciseCompletion?.[date],date,done:!!r.completed[date],notes:r.notes??'',subtasks:(r.subtasks??[]).map(s=>({...s,done:!!r.subtaskCompletion?.[date]?.[s.id]}))})}});
+ recurring.forEach(r=>{for(const date of dates){if(!occursOn(r,date))continue;instances.push({id:r.id+':'+date,seriesId:r.id,kind:r.kind,exercises:r.exercises,title:r.title,priority:r.priority,category:r.category,categoryColor:r.categoryColor,time:r.time,exerciseCompletion:r.exerciseCompletion?.[date],dayPosition:r.dayPositions?.[date],date,done:!!r.completed[date],notes:r.notes??'',subtasks:(r.subtasks??[]).map(s=>({...s,done:!!r.subtaskCompletion?.[date]?.[s.id]}))})}});
  return [...tasks.filter(task=>task.kind!=='todo'),...instances].map(task=>{
   if(!hasExercises(task))return task;
   const {done,total}=workoutProgress(task);
@@ -988,7 +1112,7 @@ function forkSeries(series){
  future.repeatAnchor=series.repeatAnchor??series.startDate;
  future.startDate=current;
  series.endDate=lastPastDate();
- for(const name of ['completed','exerciseCompletion','subtaskCompletion']){
+ for(const name of ['completed','exerciseCompletion','subtaskCompletion','dayPositions']){
   const entries=Object.entries(series[name]??{});
   series[name]=Object.fromEntries(entries.filter(([date])=>date<current));
   future[name]=Object.fromEntries(entries.filter(([date])=>date>=current));
