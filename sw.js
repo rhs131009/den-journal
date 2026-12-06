@@ -1,4 +1,4 @@
-const CACHE = 'den-shell-97ee52ea0d6d49c0';
+const CACHE = 'den-shell-58b9e4529de64666';
 const shell = new URL('index.html', self.registration.scope).href;
 const paths = ["index.html", "style.css?v=832c92ded97f", "config.js?v=66028fe97e03", "denman-transparent.png", "denman-sprites.png", "app-icon-graphite-180.png", "app-icon-graphite-192.png", "app-icon-graphite-512.png", "app-icon-graphite.webmanifest", "app-icon-lavender-180.png", "app-icon-lavender-192.png", "app-icon-lavender-512.png", "app-icon-lavender.webmanifest", "app-icon-letter-d-180.png", "app-icon-letter-d-192.png", "app-icon-letter-d-512.png", "app-icon-letter-d-lavender-180.png", "app-icon-letter-d-lavender-192.png", "app-icon-letter-d-lavender-512.png", "app-icon-letter-d-lavender.webmanifest", "app-icon-letter-d-sage-180.png", "app-icon-letter-d-sage-192.png", "app-icon-letter-d-sage-512.png", "app-icon-letter-d-sage.webmanifest", "app-icon-letter-d.webmanifest", "app-icon-sage-180.png", "app-icon-sage-192.png", "app-icon-sage-512.png", "app-icon-sage.webmanifest"];
 const resources = new Set(paths.map(path => new URL(path, self.registration.scope).href));
