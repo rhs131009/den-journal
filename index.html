@@ -58,7 +58,7 @@
 @media (max-width: 700px) {
   .header-actions .sync-strip small { display: none; }
   .header-actions .sync-strip b { line-height: 1.25; }
-  .sidebar nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sidebar nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .sidebar .nav { min-width: 0; padding-inline: 1px; }
   .sidebar .nav span { white-space: normal; text-align: center; }
 }
@@ -190,11 +190,28 @@ html[data-theme=dark] #task-dialog {
 .widget-toolbar button { min-height: 40px; }
 .day-widgets { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .day-widget { min-width: 0; }
-.day-widget > .calendar-panel, .day-widget > .stats, .day-widget > .analytics {
+.day-widget > .calendar-panel {
   margin-bottom: 0;
   margin-top: 0;
 }
-.day-widget > .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.day-widget > .widget-stat {
+  min-width: 0;
+  min-height: 152px;
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 24px;
+}
+.widget-stat .stat-title { gap: 8px; }
+.widget-stat .stat-value { flex-wrap: wrap; }
+.widget-metric {
+  margin: 14px 0 4px;
+  color: var(--ink);
+  font-size: clamp(30px, 5vw, 42px);
+  font-weight: 650;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+#widget-next-value { font-size: clamp(18px, 3vw, 24px); }
+.widget-stat .widget-metric + p { font-size: 12px; }
 .widget-controls { display: none; }
 .day-widgets.editing .widget-controls {
   display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
@@ -207,6 +224,54 @@ html[data-theme=dark] #task-dialog {
   font-size: 19px; cursor: pointer;
 }
 .widget-controls button:disabled { opacity: .35; cursor: default; }
+.day-widget > .widget-size { display: none; }
+.day-widgets.editing > .day-widget:has(> .widget-size) { position: relative; }
+.day-widgets.editing .widget-size {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 18px 0;
+  background: transparent;
+  color: var(--app-accent);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.widget-size::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  border-radius: 0 0 6px 0;
+}
+.widget-size:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -3px; }
+.day-widget.widget-resizing > :last-child {
+  outline: 1px solid var(--app-accent);
+  outline-offset: -1px;
+}
+#journal-screen[data-view="today"] .day-widgets {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.widget-compact > :is(.widget-stat,.analytics-card,.calendar-panel,.week-panel,.note-panel) {
+  min-height: 0;
+  padding: 14px;
+}
+.widget-compact .widget-metric { font-size: 28px; }
+.widget-compact .stat-value { margin-block: 10px; }
+.widget-compact .chart { height: 100px; }
+.widget-compact .note-panel textarea { min-height: 90px; }
+.widget-compact .donut-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+.widget-compact .donut { width: 76px; height: 76px; }
+.widget-compact .donut > div { width: 59px; height: 59px; }
+.widget-compact .donut b { font-size: 21px; }
+.widget-compact .donut small { font-size: 8px; }
 
 #task-dialog .task-optional { grid-template-columns: minmax(0, 1fr); }
 .category-colors { margin-top: 10px; }
@@ -284,6 +349,8 @@ html[data-theme] .nav.active { box-shadow: inset 0 0 0 1px color-mix(in srgb,var
 
 .day-widgets { position: relative; }
 
+html:has(.day-widgets.editing) { overflow-anchor: none; }
+
 .day-widgets.editing .day-widget { touch-action: none; cursor: grab; user-select: none; }
 .day-widgets.editing .day-widget.dragging { cursor: grabbing; opacity: .96; box-shadow: 0 16px 30px #0005; pointer-events: none; }
 .widget-controls .widget-grip {
@@ -296,18 +363,40 @@ html[data-theme] .nav.active { box-shadow: inset 0 0 0 1px color-mix(in srgb,var
 .widget-toolbar { margin-top: 12px; }
 .widget-visibility:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
-  gap: 6px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr));
+  gap: 8px;
   margin-bottom: 14px;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 16px;
 }
-.widget-visibility label {
-  display: flex; align-items: center; gap: 8px; min-height: 42px;
-  color: var(--ink); font-size: 13px; cursor: pointer;
+.widget-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 6px;
+  min-height: 82px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ink) 5%, var(--bg));
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
 }
-.widget-visibility input { accent-color: var(--app-accent); }
+.widget-choice-icon {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+}
+.widget-choice[aria-pressed=true] {
+  border-color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 15%, var(--bg));
+}
+.widget-choice-state { font-size: 16px; }
 .day-widget[hidden] { display: none; }
 
 #task-dialog .category-color-options { gap: 4px; }
@@ -492,22 +581,14 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
 @media (min-width: 1000px) {
   main { max-width: none; }
   #journal-screen[data-view="today"] .day-widgets:has(.day-widget:not([data-widget="tasks"], [hidden])) {
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-    grid-template-rows: repeat(6, min-content);
+    grid-template-columns: minmax(0, 1.12fr) repeat(2, minmax(0, .5fr));
     column-gap: clamp(16px, 2vw, 32px);
     row-gap: 0;
     align-items: start;
   }
   #journal-screen[data-view="today"] .day-widgets:has(.day-widget:not([data-widget="tasks"], [hidden])) > [data-widget="tasks"] {
     grid-column: 1;
-    grid-row: 1 / span 6;
-  }
-  #journal-screen[data-view="today"] .day-widgets:has(.day-widget:not([data-widget="tasks"], [hidden])) > .day-widget:not([data-widget="tasks"], [hidden]) {
-    grid-column: 2;
-    margin-bottom: 14px;
-  }
-  #journal-screen[data-view="today"] .day-widgets .analytics {
-    grid-template-columns: minmax(0, 1fr);
+    grid-row: 1 / span var(--widget-rows, 1);
   }
   #journal-screen[data-view="today"] .day-widgets .day-option {
     min-width: 0;
@@ -623,11 +704,365 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
 }
 .results-grid dt { color: var(--muted); font-size: 12px; }
 .results-grid dd { margin: 6px 0 0; color: var(--ink); font-size: 24px; font-weight: 650; }
+
+#food-screen { max-width: 660px; margin-top: 20px; }
+#food-screen > h1 { margin: 0 0 16px; }
+.food-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.food-total strong { font-size: clamp(24px, 5vw, 36px); }
+#food-form textarea { width: 100%; resize: vertical; }
+#food-estimate { margin-top: 10px; min-height: 44px; }
+.food-status { color: var(--muted); line-height: 1.5; font-size: 13px; }
+.food-status:empty { display: none; }
+#food-list { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+#food-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+#food-list li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#food-list li strong { white-space: nowrap; }
+
+#gym-screen { max-width: 760px; margin-top: 20px; }
+#gym-screen > h1 { margin: 0 0 16px; }
+.gym-card > summary { cursor: pointer; font-weight: 650; overflow-wrap: anywhere; }
+.gym-exercise { padding: 14px 0; border-top: 1px solid var(--line); margin-top: 12px; }
+.gym-exercise h3 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.gym-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.gym-fields label { min-width: 0; margin: 0; }
+.gym-fields input { min-width: 0; width: 100%; }
+.gym-exercise button { margin-top: 8px; }
+@media (max-width: 700px) {
+  .sidebar .nav { gap: 2px; }
+  .sidebar .nav span { font-size: clamp(8px,2.4vw,10px); }
+}
+
+.settings-tabs { flex-wrap: wrap; }
+#chat-panel > .section-heading { display: flex; justify-content: space-between; gap: 8px; }
+#chat-thread { display: grid; gap: 10px; max-height: 48vh; overflow-y: auto; overscroll-behavior: contain; }
+#chat-thread:empty { display: none; }
+.chat-message { width: fit-content; max-width: 90%; padding: 10px 14px; border-radius: 16px; background: var(--bg); overflow-wrap: anywhere; }
+.chat-message[data-role="user"] { justify-self: end; background: color-mix(in srgb,var(--app-accent) 15%,var(--bg)); }
+.chat-message strong { font-size: 12px; color: var(--muted); }
+.chat-message p { margin: 4px 0 0; white-space: pre-wrap; line-height: 1.5; }
+.chat-context { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 14px 0 0; }
+.chat-context label { margin: 0; }
+.chat-context input[type="checkbox"] { width: auto; min-height: 0; margin: 0; accent-color: var(--app-accent); }
+#chat-input { resize: vertical; }
+
+.number-stepper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(28px, 8vw, 36px);
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 6px;
+}
+.number-stepper > input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.number-stepper > input::-webkit-inner-spin-button,
+.number-stepper > input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.number-stepper-buttons {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb,var(--ink) 6%,var(--bg));
+}
+.number-stepper-buttons button {
+  display: grid;
+  place-items: center;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-accent);
+  cursor: pointer;
+}
+.number-stepper-buttons button + button { border-top: 1px solid var(--line); }
+.number-stepper-buttons button::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: translateY(2px) rotate(-45deg);
+}
+.number-stepper-buttons .step-down::before { transform: translateY(-2px) rotate(135deg); }
+.number-stepper-buttons button:hover { background: color-mix(in srgb,var(--app-accent) 15%,transparent); }
+.number-stepper-buttons button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; border-radius: 8px; }
+.number-stepper > input:disabled + .number-stepper-buttons { display: none; }
+
+.exercise-weight-hint {
+  display: grid;
+  gap: 3px;
+  margin: 3px 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+#detail-exercises .exercise-weight-hint { margin-inline-start: 28px; }
+.chat-personal { margin-bottom: 12px; }
+.chat-personal summary { cursor: pointer; color: var(--muted); }
+.chat-personal input { margin-top: 5px; }
+.chat-personal-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chat-personal-actions a { text-decoration: none; }
+
+.sidebar .nav[hidden] { display: none; }
+.nav-preferences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.nav-preferences legend { color: var(--muted); font-size: 13px; padding-inline: 5px; }
+.nav-preferences label { display: flex; gap: 8px; align-items: center; min-height: 36px; cursor: pointer; }
+.nav-preferences input { accent-color: var(--app-accent); }
+
+.chat-period {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+.chat-period legend { padding: 0; margin-bottom: 6px; color: var(--muted); font-size: 13px; }
+.chat-period-options {
+  display: inline-flex;
+  gap: 3px;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--bg);
+}
+.chat-period-options label { position: relative; cursor: pointer; }
+.chat-period-options input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  clip-path: inset(50%);
+}
+.chat-period-options span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 4px clamp(7px, 2.5vw, 14px);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.chat-period-options input:checked + span {
+  border-color: color-mix(in srgb,var(--app-accent) 42%,transparent);
+  background: color-mix(in srgb,var(--app-accent) 19%,var(--bg));
+  color: var(--ink);
+}
+.chat-period-options input:focus-visible + span { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+
+#catalog-home > h1, #catalog-title {
+  margin: 20px 0 16px;
+  font-size: clamp(26px, 5vw, 36px);
+}
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 2.5vw, 16px);
+}
+.catalog-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: clamp(100px, 19vw, 148px);
+  padding: clamp(12px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: color-mix(in srgb,var(--ink) 6%,var(--bg));
+  color: var(--ink);
+  text-align: start;
+  font: inherit;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.catalog-tile:hover { border-color: var(--app-accent); }
+.catalog-tile:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.catalog-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: color-mix(in srgb,var(--app-accent) 16%,var(--bg));
+  color: var(--app-accent);
+  font-size: 19px;
+}
+#catalog-header { margin-top: 16px; }
+#settings-tabs[hidden] { display: none; }
+
+.sidebar nav .nav {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.sidebar nav .nav.nav-dragging {
+  position: relative;
+  z-index: 1;
+  cursor: grabbing;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--app-accent), 0 6px 16px #0005;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .sidebar nav .nav { touch-action: pan-y; }
+}
+
+#settings-screen:has(#chat-panel:not([hidden])) { max-width: 860px; }
+#chat-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: min(660px, 68dvh);
+  padding: clamp(12px, 3vw, 22px);
+}
+.chat-toolbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+#chat-history { position: relative; margin-bottom: 0; }
+#chat-history summary, .chat-attachments summary { cursor: pointer; min-height: 36px; align-content: center; }
+#chat-history-list {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  width: min(260px, 70vw);
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+}
+.chat-history-item {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.chat-history-item[aria-pressed="true"], .chat-history-item:hover { background: color-mix(in srgb,var(--app-accent) 15%,transparent); }
+#chat-empty:not([hidden]) { display: grid; flex: 1; place-items: center; min-height: 120px; color: var(--ink); font-size: clamp(20px,5vw,28px); font-weight: 650; }
+#chat-thread:not(:empty) { flex: 1; align-content: start; padding: 8px 0 16px; }
+.chat-message[data-role="assistant"] { max-width: 100%; }
+#chat-form { margin-top: auto; }
+.chat-attachments { color: var(--muted); font-size: 13px; }
+.chat-composer {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 44px;
+  align-items: end;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+}
+#chat-input { margin: 0; width: 100%; min-width: 0; min-height: 50px; border: 0; background: transparent; }
+#chat-send { width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 14px; font-size: 22px; }
+#chat-status { margin-bottom: 0; }
+
+.nightly-results { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; }
+.nightly-results h3 { margin: 0 0 8px; }
+.nightly-toggle { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.nightly-toggle input { accent-color: var(--app-accent); }
+#nightly-reports { display: grid; gap: 8px; }
+#nightly-reports details { padding: 10px 12px; border-radius: 12px; background: var(--bg); }
+#nightly-reports summary { cursor: pointer; }
+#nightly-reports p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; }
+
+#journal-screen[data-view="today"] .day-widgets {
+  grid-template-rows: repeat(var(--widget-rows, 1), minmax(116px, auto));
+  align-items: start;
+}
+#journal-screen[data-view="today"] .day-widgets > .day-widget {
+  grid-column: var(--widget-column, 1) / span var(--widget-columns, 2);
+  grid-row: var(--widget-row, 1) / span var(--widget-row-span, 1);
+  margin-bottom: 0;
+}
+#journal-screen[data-view="today"] .day-widgets.editing > .day-widget {
+  outline: 1px dashed color-mix(in srgb,var(--app-accent) 32%,transparent);
+  outline-offset: 3px;
+  border-radius: 20px;
+}
+#journal-screen[data-view="today"] .day-widgets.editing > .day-widget.dragging {
+  outline-color: var(--app-accent);
+}
+.day-widget.widget-tall {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-height: 260px;
+}
+.day-widget.widget-tall > :last-child { flex: 1; }
+.day-widget.widget-tall[hidden] { display: none; }
+@media (min-width: 1000px) {
+  #journal-screen[data-view="today"] .day-widgets:has(.day-widget:not([data-widget="tasks"], [hidden])) {
+    row-gap: 14px;
+  }
+}
+
+.catalog-nav-icon {
+  display: inline-grid;
+  flex: none;
+  grid-template: repeat(2, 1fr) / repeat(2, 1fr);
+  width: 1em;
+  height: 1em;
+  gap: .12em;
+  vertical-align: middle;
+}
+.catalog-nav-icon > i { border-radius: .11em; background: currentColor; }
 </style></head>
-<body><aside class="sidebar"><a class="brand" href="#" aria-label="День — личный ежедневник"><img class="brand-mascot" src="denman-transparent.png" alt="Деньмен — утка в маске с ежедневником"><span class="brand-word">день</span></a><button class="workspace account-workspace" id="account-sidebar" type="button"><div class="avatar" id="account-avatar">Д</div><div><span id="account-name">Личное пространство</span><small id="account-caption">Гостевой режим</small></div></button><div class="nav-label">ЕЖЕДНЕВНИК</div><nav><button class="nav active" data-view="today">◷ <span>Мой день</span></button><button class="nav" data-view="all">☷ <span>Все задачи</span></button><button class="nav" data-view="todo">☑ <span>Список дел</span><b id="all-count"></b></button><button class="nav" data-view="settings" type="button">⚙ <span>Настройки</span></button></nav><div class="sidebar-note mascot-note"><button type="button" class="mascot-sticker" id="mascot-button" aria-label="Деньмен машет крылом"><span class="mascot-sprite" aria-hidden="true"></span></button><p>Меняй свою жизнь шаг за шагом.</p></div><div class="local-info"><i></i> <span id="sync-status" role="status">Гостевой режим</span><small id="sync-caption">Данные хранятся в этом браузере</small></div></aside>
+<body><aside class="sidebar"><a class="brand" href="#" aria-label="День — личный ежедневник"><img class="brand-mascot" src="denman-transparent.png" alt="Деньмен — утка в маске с ежедневником"><span class="brand-word">день</span></a><button class="workspace account-workspace" id="account-sidebar" type="button"><div class="avatar" id="account-avatar">Д</div><div><span id="account-name">Личное пространство</span><small id="account-caption">Гостевой режим</small></div></button><div class="nav-label">ЕЖЕДНЕВНИК</div><nav><button class="nav active" data-view="today">◷ <span>Мой день</span></button><button class="nav" data-view="gym" type="button">◇ <span>Зал</span></button><button class="nav" data-view="food" type="button">♧ <span>Еда</span></button><button class="nav" data-view="all">☷ <span>Все задачи</span></button><button class="nav" data-view="todo">☑ <span>Список дел</span><b id="all-count"></b></button><button class="nav" data-view="settings" type="button"><i class="catalog-nav-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></i><span>Каталог</span></button></nav><div class="sidebar-note mascot-note"><button type="button" class="mascot-sticker" id="mascot-button" aria-label="Деньмен машет крылом"><span class="mascot-sprite" aria-hidden="true"></span></button><p>Меняй свою жизнь шаг за шагом.</p></div><div class="local-info"><i></i> <span id="sync-status" role="status">Гостевой режим</span><small id="sync-caption">Данные хранятся в этом браузере</small></div></aside>
 <main><header><div class="breadcrumb"><img class="mobile-mascot" src="denman-transparent.png" alt="Деньмен"></div><div class="header-actions"><button id="sync-quick" class="sync-strip" type="button" aria-label="Аккаунт и синхронизация"><span class="sync-strip-dot"></span><span><b id="sync-quick-title">Гостевой режим</b><small id="sync-quick-caption">Войди, чтобы сохранять записи на всех устройствах</small></span><span id="sync-quick-action">Войти ↗</span></button><button id="account-open" class="theme-toggle" type="button"><span aria-hidden="true">◎</span><span class="theme-toggle-label" id="account-button-label">Войти</span></button><span class="today-date" id="today-date"></span></div></header><div id="journal-screen" data-view="today"><section class="intro"><button class="primary" id="add-top">＋ Новая задача</button></section>
-<section class="calendar-panel" aria-label="Выбор дня"><div class="calendar-top"><div><span class="eyebrow">ТВОЯ НЕДЕЛЯ</span><h2 id="calendar-range"></h2></div><div class="calendar-controls"><button id="prev-week" aria-label="Предыдущая неделя">‹</button><button id="go-today">Сегодня</button><button id="next-week" aria-label="Следующая неделя">›</button></div></div><div id="day-picker" class="day-picker"></div></section><section class="stats"><article class="analytics-card balance-top"><div class="section-heading"><h2>Баланс задач</h2><span class="chart-label" id="balance-period"></span></div><div class="donut-layout"><div class="donut" id="balance-donut"><div><b id="balance-pct"></b><small>выполнено</small></div></div><div class="legend" id="balance-legend"></div></div></article><article class="stat"><div class="stat-title">Прогресс дня <span>◉</span></div><div class="stat-value"><b id="day-pct">0%</b><small id="day-count"></small></div><div class="progress"><i id="day-bar"></i></div></article><article class="stat"><div class="stat-title">За эту неделю <span>▦</span></div><div class="stat-value"><b id="week-done">0</b><small id="week-total"></small></div><div class="mini-bars" id="mini-bars"></div></article><input type="hidden" id="focus"></section>
-<div class="content-grid"><section class="tasks-panel"><div class="section-heading"><h2 id="tasks-heading">Планы на сегодня <span id="task-count"></span></h2><button class="icon-button" id="add-small" aria-label="Добавить задачу">＋</button></div><div class="task-toolbar"><span id="remaining"></span></div><div id="task-list"></div><button class="add-row" id="add-bottom">＋ <span>Добавить ещё одну задачу</span></button><div class="task-footer"><span>☁</span> Изменения сохраняются автоматически</div></section><aside class="right-column"><section class="week-panel"><div class="section-heading"><h2>Ритм недели</h2><span>↗</span></div><p id="week-range"></p><div class="chart" id="chart"></div><div class="week-summary" id="week-summary"></div></section><section class="note-panel"><div class="section-heading"><h2>На полях</h2><span>✎</span></div><textarea id="notes" placeholder="Мысли, идеи и всё, что не хочется забыть…" aria-label="Заметки"></textarea><div>МЕСТО ДЛЯ ТВОИХ МЫСЛЕЙ</div></section></aside></div><section class="analytics"><article class="analytics-card"><div class="section-heading"><h2>На что уходит внимание</h2><span class="chart-label">НЕДЕЛЯ</span></div><div id="category-chart" class="category-chart"></div></article><article class="analytics-card"><div class="section-heading"><h2>Маленькие победы</h2><span class="chart-label">НЕДЕЛЯ</span></div><div id="activity-chart" class="activity-chart"></div><p class="analytics-caption" id="activity-caption"></p></article></section></div><section id="settings-screen" hidden><h1>Настройки</h1><div class="settings-tabs filters" role="group" aria-label="Разделы настроек"><button type="button" aria-pressed="true" class="selected" data-settings="appearance-panel">Оформление</button><button type="button" aria-pressed="false" data-settings="account-panel">Аккаунт</button><button type="button" aria-pressed="false" data-settings="completed-panel">Сделанные дела</button><button type="button" aria-pressed="false" data-settings="results-panel">Итоги</button></div><section class="tasks-panel settings-card" id="appearance-panel"><h2>Оформление</h2><div class="icon-style-settings"><p>Иконка приложения</p><div id="icon-style-options" role="group" aria-label="Иконка приложения"></div><p class="icon-background-label">Фон иконки</p><div id="icon-background-options" class="category-color-options" role="group" aria-label="Фон иконки"></div><p class="app-icon-help">Для новой иконки выбери вариант в Safari перед добавлением на экран «Домой».</p></div><div class="accent-settings"><p>Цвет приложения</p><div id="accent-options" class="category-color-options" role="group" aria-label="Цвет приложения"></div><details class="custom-palette" id="accent-palette"><summary>Свой цвет</summary><div class="palette-square" tabindex="0" aria-label="Насыщенность и яркость: используй стрелки"><span class="palette-cursor" aria-hidden="true"></span></div><div class="palette-hue-track"><input class="palette-hue" type="range" min="0" max="359" aria-label="Цветовой тон"></div><label class="palette-hex"><span class="palette-sample" aria-hidden="true"></span>HEX<input type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Код цвета HEX"></label></details></div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Включить тёмную тему" aria-pressed="false"><span id="theme-icon" aria-hidden="true">☾</span><span class="theme-toggle-label" id="theme-label">Тёмная тема</span></button></section><section class="tasks-panel settings-card" id="account-panel" hidden><div class="section-heading"><h2>Аккаунт</h2></div><p class="account-intro">Один аккаунт — твои планы на телефоне, планшете и компьютере.</p><div id="account-setup" hidden><p class="account-notice">Сервер аккаунтов ещё не подключён. Записи сохраняются в этом браузере.</p></div><div id="account-auth"><div class="filters account-tabs"><button data-auth-mode="login" class="selected">Вход</button><button data-auth-mode="signup">Регистрация</button></div><form id="auth-form"><label>Почта<input type="email" id="auth-email" required autocomplete="username" placeholder="you@example.com"></label><label>Пароль<input type="password" id="auth-password" required minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов"></label><button class="primary" id="auth-submit" type="submit">Войти</button></form></div><div id="account-signed-in" hidden><div class="account-email" id="account-email"></div><section class="personal-id-card" aria-label="Персональный ID"><label for="account-personal-id">Персональный ID</label><div class="personal-id-row"><input id="account-personal-id" readonly aria-label="Твой персональный ID" spellcheck="false"><button id="account-copy-id" type="button" aria-label="Скопировать персональный ID">Копировать</button></div><p>Постоянный ID твоего аккаунта. Одинаковый на всех устройствах.</p><span id="account-copy-status" role="status" aria-live="polite"></span></section><p class="series-hint">Задачи и заметки доступны только в твоём аккаунте.</p><div id="account-sync-feedback" class="account-notice" role="status"></div><div class="account-buttons"><button id="account-sync" class="primary">Синхронизировать</button><button id="account-import" class="account-secondary">Добавить записи из гостевого режима</button><button id="account-export" class="account-secondary">Скачать резервную копию</button><button id="account-logout" class="account-link">Выйти из аккаунта</button></div></div><p id="auth-message" class="auth-message" role="status" aria-live="polite"></p></section><section class="tasks-panel settings-card" id="completed-panel" hidden><h2>Сделанные дела</h2><div id="completed-list"></div></section>
+<section class="calendar-panel" aria-label="Выбор дня"><div class="calendar-top"><div><span class="eyebrow">ТВОЯ НЕДЕЛЯ</span><h2 id="calendar-range"></h2></div><div class="calendar-controls"><button id="prev-week" aria-label="Предыдущая неделя">‹</button><button id="go-today">Сегодня</button><button id="next-week" aria-label="Следующая неделя">›</button></div></div><div id="day-picker" class="day-picker"></div></section><section class="stats"><article class="analytics-card balance-top"><div class="section-heading"><h2>Баланс задач</h2><span class="chart-label" id="balance-period"></span></div><div class="donut-layout"><div class="donut" id="balance-donut"><div><b id="balance-pct"></b><small>выполнено</small></div></div><div class="legend" id="balance-legend"></div></div></article><article class="stat widget-stat" id="day-progress-card"><div class="stat-title">Прогресс дня <span>◉</span></div><div class="stat-value"><b id="day-pct">0%</b><small id="day-count"></small></div><div class="progress"><i id="day-bar"></i></div></article><article class="stat widget-stat" id="week-progress-card"><div class="stat-title">За эту неделю <span>▦</span></div><div class="stat-value"><b id="week-done">0</b><small id="week-total"></small></div><div class="mini-bars" id="mini-bars"></div></article><article class="stat widget-stat" id="remaining-widget-card"><div class="stat-title">Осталось за день <span aria-hidden="true">◷</span></div><div class="widget-metric" id="widget-remaining-value"></div><p id="widget-remaining-caption">Задачи выбранного дня</p></article><article class="stat widget-stat" id="next-widget-card"><div class="stat-title">Следующая задача <span aria-hidden="true">↗</span></div><div class="widget-metric" id="widget-next-value"></div><p id="widget-next-caption"></p></article><article class="stat widget-stat" id="workouts-widget-card"><div class="stat-title">Тренировки <span aria-hidden="true">◈</span></div><div class="widget-metric" id="widget-workouts-value"></div><p id="widget-workouts-caption">На выбранной неделе</p></article><article class="stat widget-stat" id="active-widget-card"><div class="stat-title">Активные дни <span aria-hidden="true">▦</span></div><div class="widget-metric" id="widget-active-value"></div><p id="widget-active-caption">За последние 7 дней</p></article><article class="stat widget-stat" id="todos-widget-card"><div class="stat-title">Список дел <span aria-hidden="true">☑</span></div><div class="widget-metric" id="widget-todos-value"></div><p id="widget-todos-caption">Дела без даты</p></article></section><input type="hidden" id="focus">
+<div class="content-grid"><section class="tasks-panel"><div class="section-heading"><h2 id="tasks-heading">Планы на сегодня <span id="task-count"></span></h2><button class="icon-button" id="add-small" aria-label="Добавить задачу">＋</button></div><div class="task-toolbar"><span id="remaining"></span></div><div id="task-list"></div><button class="add-row" id="add-bottom">＋ <span>Добавить ещё одну задачу</span></button><div class="task-footer"><span>☁</span> Изменения сохраняются автоматически</div></section><aside class="right-column"><section class="week-panel"><div class="section-heading"><h2>Ритм недели</h2><span>↗</span></div><p id="week-range"></p><div class="chart" id="chart"></div><div class="week-summary" id="week-summary"></div></section><section class="note-panel"><div class="section-heading"><h2>На полях</h2><span>✎</span></div><textarea id="notes" placeholder="Мысли, идеи и всё, что не хочется забыть…" aria-label="Заметки"></textarea><div>МЕСТО ДЛЯ ТВОИХ МЫСЛЕЙ</div></section></aside></div><section class="analytics"><article class="analytics-card" id="category-widget-card"><div class="section-heading"><h2>На что уходит внимание</h2><span class="chart-label">НЕДЕЛЯ</span></div><div id="category-chart" class="category-chart"></div></article><article class="analytics-card" id="activity-widget-card"><div class="section-heading"><h2>Маленькие победы</h2><span class="chart-label">НЕДЕЛЯ</span></div><div id="activity-chart" class="activity-chart"></div><p class="analytics-caption" id="activity-caption"></p></article></section></div><section id="settings-screen" hidden>
+  <div id="catalog-home">
+    <h1>Каталог</h1>
+    <div class="catalog-grid">
+      <button type="button" class="catalog-tile" data-catalog="appearance-panel"><span class="catalog-icon" aria-hidden="true">⚙</span><span>Настройки</span></button>
+      <button type="button" class="catalog-tile" data-catalog="completed-panel"><span class="catalog-icon" aria-hidden="true">✓</span><span>Сделанные дела</span></button>
+      <button type="button" class="catalog-tile" data-catalog="results-panel"><span class="catalog-icon" aria-hidden="true">◫</span><span>Итоги</span></button>
+      <button type="button" class="catalog-tile" data-catalog="chat-panel"><span class="catalog-icon" aria-hidden="true">◇</span><span>ChatGPT</span></button>
+    </div>
+  </div>
+  <div id="catalog-header" hidden>
+    <button type="button" id="catalog-back" class="theme-toggle">‹ Каталог</button>
+    <h1 id="catalog-title" tabindex="-1"></h1>
+    <div class="settings-tabs filters" id="settings-tabs" role="group" aria-label="Разделы настроек" hidden>
+      <button type="button" aria-pressed="true" class="selected" data-settings="appearance-panel">Оформление</button>
+      <button type="button" aria-pressed="false" data-settings="account-panel">Аккаунт</button>
+    </div>
+  </div>
+<section class="tasks-panel settings-card" id="appearance-panel" hidden><h2>Оформление</h2><fieldset class="nav-preferences">
+  <legend>Разделы в меню</legend>
+  <label><input type="checkbox" data-nav-option="gym" checked> Зал</label>
+  <label><input type="checkbox" data-nav-option="food" checked> Еда</label>
+  <label><input type="checkbox" data-nav-option="all" checked> Все задачи</label>
+  <label><input type="checkbox" data-nav-option="todo" checked> Список дел</label>
+</fieldset><div class="icon-style-settings"><p>Иконка приложения</p><div id="icon-style-options" role="group" aria-label="Иконка приложения"></div><p class="icon-background-label">Фон иконки</p><div id="icon-background-options" class="category-color-options" role="group" aria-label="Фон иконки"></div><p class="app-icon-help">Для новой иконки выбери вариант в Safari перед добавлением на экран «Домой».</p></div><div class="accent-settings"><p>Цвет приложения</p><div id="accent-options" class="category-color-options" role="group" aria-label="Цвет приложения"></div><details class="custom-palette" id="accent-palette"><summary>Свой цвет</summary><div class="palette-square" tabindex="0" aria-label="Насыщенность и яркость: используй стрелки"><span class="palette-cursor" aria-hidden="true"></span></div><div class="palette-hue-track"><input class="palette-hue" type="range" min="0" max="359" aria-label="Цветовой тон"></div><label class="palette-hex"><span class="palette-sample" aria-hidden="true"></span>HEX<input type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Код цвета HEX"></label></details></div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Включить тёмную тему" aria-pressed="false"><span id="theme-icon" aria-hidden="true">☾</span><span class="theme-toggle-label" id="theme-label">Тёмная тема</span></button></section><section class="tasks-panel settings-card" id="account-panel" hidden><div class="section-heading"><h2>Аккаунт</h2></div><p class="account-intro">Один аккаунт — твои планы на телефоне, планшете и компьютере.</p><div id="account-setup" hidden><p class="account-notice">Сервер аккаунтов ещё не подключён. Записи сохраняются в этом браузере.</p></div><div id="account-auth"><div class="filters account-tabs"><button data-auth-mode="login" class="selected">Вход</button><button data-auth-mode="signup">Регистрация</button></div><form id="auth-form"><label>Почта<input type="email" id="auth-email" required autocomplete="username" placeholder="you@example.com"></label><label>Пароль<input type="password" id="auth-password" required minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов"></label><button class="primary" id="auth-submit" type="submit">Войти</button></form></div><div id="account-signed-in" hidden><div class="account-email" id="account-email"></div><section class="personal-id-card" aria-label="Персональный ID"><label for="account-personal-id">Персональный ID</label><div class="personal-id-row"><input id="account-personal-id" readonly aria-label="Твой персональный ID" spellcheck="false"><button id="account-copy-id" type="button" aria-label="Скопировать персональный ID">Копировать</button></div><p>Постоянный ID твоего аккаунта. Одинаковый на всех устройствах.</p><span id="account-copy-status" role="status" aria-live="polite"></span></section><p class="series-hint">Задачи и заметки доступны только в твоём аккаунте.</p><div id="account-sync-feedback" class="account-notice" role="status"></div><div class="account-buttons"><button id="account-sync" class="primary">Синхронизировать</button><button id="account-import" class="account-secondary">Добавить записи из гостевого режима</button><button id="account-export" class="account-secondary">Скачать резервную копию</button><button id="account-logout" class="account-link">Выйти из аккаунта</button></div></div><p id="auth-message" class="auth-message" role="status" aria-live="polite"></p></section><section class="tasks-panel settings-card" id="completed-panel" hidden><h2>Сделанные дела</h2><div id="completed-list"></div></section>
 <section class="tasks-panel settings-card" id="results-panel" hidden>
   <div class="section-heading"><h2>Итоги</h2></div>
   <div class="filters results-periods" role="group" aria-label="Период итогов">
@@ -650,7 +1085,86 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
     <div><dt>Тренировок</dt><dd id="results-workouts">0</dd></div>
     <div><dt>Пунктов из списка дел</dt><dd id="results-todos">0</dd></div>
   </dl>
-</section></section><section id="todo-screen" hidden><section class="tasks-panel settings-card"><h1>Список дел</h1><form id="todo-form"><label>Новое дело<input id="todo-title" required maxlength="160" placeholder="Например, купить блокнот"></label><button class="primary" type="submit" id="todo-submit">Добавить</button></form><div id="todo-list"></div></section></section></main>
+  <section class="nightly-results" aria-labelledby="nightly-heading">
+    <h3 id="nightly-heading">Итог дня от GPT</h3>
+    <label class="nightly-toggle"><input id="nightly-enabled" type="checkbox" disabled> Готовить в 02:00 по Москве</label>
+    <p class="food-status">В OpenAI отправляются названия выполненных задач за предыдущий день.</p>
+    <p id="nightly-status" class="food-status" role="status"></p>
+    <div id="nightly-reports"></div>
+  </section>
+</section>
+<section class="tasks-panel settings-card" id="chat-panel" hidden>
+  <div class="chat-toolbar">
+    <details id="chat-history" class="chat-personal">
+      <summary>История</summary>
+      <div id="chat-history-list"></div>
+    </details>
+    <button class="theme-toggle" id="chat-reset" type="button">＋ Новый чат</button>
+  </div>
+  <details class="chat-personal">
+    <summary>Мой аккаунт ChatGPT</summary>
+    <p class="food-status">Можно скопировать вопрос с выбранными записями и отправить его в своём чате или проекте ChatGPT.</p>
+    <label>Ссылка на чат или проект (необязательно)<input id="chat-personal-url" type="url" placeholder="https://chatgpt.com/…" autocomplete="off"></label>
+    <div class="chat-personal-actions">
+      <button class="theme-toggle" id="chat-copy" type="button">Скопировать запрос</button>
+      <a class="theme-toggle" id="chat-personal-link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Открыть ChatGPT ↗</a>
+    </div>
+  </details>
+  <div id="chat-empty">Чем помочь?</div>
+  <div id="chat-thread" role="log" aria-label="Диалог" aria-live="polite" tabindex="0"></div>
+  <form id="chat-form">
+    <details class="chat-attachments" id="chat-attachments">
+      <summary>＋ Приложить записи</summary>
+    <fieldset class="chat-context">
+      <legend>Приложить к вопросу</legend>
+      <label><input type="checkbox" name="chat-scope" value="workouts"> Тренировки</label>
+      <label><input type="checkbox" name="chat-scope" value="meals"> Питание</label>
+      <label><input type="checkbox" name="chat-scope" value="tasks"> Задачи</label>
+      <fieldset class="chat-period">
+        <legend>Период</legend>
+        <div class="chat-period-options">
+          <label><input type="radio" name="chat-period" value="7" checked><span>7 дней</span></label>
+          <label><input type="radio" name="chat-period" value="30"><span>30 дней</span></label>
+          <label><input type="radio" name="chat-period" value="90"><span>90 дней</span></label>
+        </div>
+      </fieldset>
+    </fieldset>
+    <p class="food-status">В OpenAI отправляются сообщения чата и записи из выбранных разделов.</p>
+    </details>
+    <div class="chat-composer">
+      <textarea id="chat-input" rows="2" maxlength="1600" aria-label="Сообщение" placeholder="Напиши сообщение…" required></textarea>
+      <button class="primary" type="submit" id="chat-send" aria-label="Отправить сообщение">↑</button>
+    </div>
+    <p class="food-status" id="chat-status" role="status"></p>
+  </form>
+</section>
+</section><section id="todo-screen" hidden><section class="tasks-panel settings-card"><h1>Список дел</h1><form id="todo-form"><label>Новое дело<input id="todo-title" required maxlength="160" placeholder="Например, купить блокнот"></label><button class="primary" type="submit" id="todo-submit">Добавить</button></form><div id="todo-list"></div></section></section><section id="gym-screen" hidden>
+  <h1>Зал</h1>
+  <div id="gym-list"></div>
+</section>
+<section id="food-screen" hidden>
+  <h1>Еда</h1>
+  <section class="tasks-panel settings-card">
+    <div class="food-total"><span>Сегодня</span><strong><output id="food-total">0</output> ккал</strong></div>
+    <form id="food-form">
+      <label>Что ты ел?<textarea id="food-description" rows="3" maxlength="800" placeholder="Например, овсянка на молоке" required></textarea></label>
+      <div class="form-grid food-portion">
+        <label>Количество<input id="food-quantity" type="number" min="0.001" max="20000" step="any" inputmode="decimal" placeholder="200" required></label>
+        <label>Единица<select id="food-unit"><option value="г">г</option><option value="мл">мл</option><option value="л">л</option></select></label>
+      </div>
+      <button id="food-estimate" class="theme-toggle" type="button">Оценить с GPT</button>
+      <p class="food-status">По кнопке описание блюда отправляется в OpenAI для оценки.</p>
+      <p class="food-status" id="food-status" role="status"></p>
+      <label>Калории, ккал<input id="food-calories" type="number" min="0" max="20000" step="1" inputmode="numeric" required></label>
+      <button class="primary" type="submit">Добавить в дневник</button>
+    </form>
+  </section>
+  <section class="tasks-panel settings-card">
+    <h2>Записи за сегодня</h2>
+    <ul id="food-list"></ul>
+  </section>
+</section>
+</main>
 <dialog id="task-dialog"><form id="task-form"><div class="section-heading"><h2 id="dialog-title">Новая задача</h2><button type="button" class="icon-button" id="close-dialog" aria-label="Закрыть">×</button></div><label>Что нужно сделать?<input id="task-title" required maxlength="160" placeholder="Название задачи"></label><div class="form-grid"><div class="picker-field"><span id="task-date-label">Дата</span><input type="hidden" id="task-date"><button type="button" class="picker-control" id="task-date-open" aria-expanded="false" aria-controls="task-calendar" aria-labelledby="task-date-label task-date-open"></button></div><label>Приоритет<select id="task-priority"><option value="neutral">Нейтрально</option><option value="normal">Обычный</option><option value="high">Высокий</option><option value="low">Низкий</option></select></label></div><section id="task-calendar" class="picker-panel" aria-label="Выбор даты" hidden><div class="calendar-controls"><button type="button" id="task-month-prev" aria-label="Предыдущий месяц">‹</button><strong id="task-month-title" aria-live="polite"></strong><button type="button" id="task-month-next" aria-label="Следующий месяц">›</button></div><div class="picker-days" id="task-month-days"></div><button class="picker-control" type="button" id="task-date-today">Сегодня</button></section><div class="form-grid task-optional"><label>Время (необязательно)<input id="task-time" type="time"></label></div><label>Категория (необязательно)<input id="task-category" list="task-category-list" maxlength="40" placeholder="Например, Зал"><datalist id="task-category-list"></datalist></label><details class="category-colors" id="category-colors"><summary class="picker-control"><span class="category-color-preview" aria-hidden="true"></span> Цвет категории</summary><div class="category-color-options" role="group" aria-label="Готовые цвета"><button type="button" data-color="#a2b885" aria-label="Зелёный"></button><button type="button" data-color="#9faec5" aria-label="Синий"></button><button type="button" data-color="#baa5c7" aria-label="Сиреневый"></button><button type="button" data-color="#d5bb94" aria-label="Песочный"></button><button type="button" data-color="#d58c92" aria-label="Розовый"></button><button type="button" data-color="#95a0a6" aria-label="Серый"></button></div><input id="task-category-color" type="hidden" value="#a2b885"><details class="custom-palette"><summary>Свой цвет</summary><div class="palette-square" tabindex="0" aria-label="Насыщенность и яркость: используй стрелки"><span class="palette-cursor" aria-hidden="true"></span></div><div class="palette-hue-track"><input class="palette-hue" type="range" min="0" max="359" aria-label="Цветовой тон"></div><label class="palette-hex"><span class="palette-sample" aria-hidden="true"></span>HEX<input type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Код цвета HEX"></label></details></details><label>Тип задачи<select id="task-kind"><option value="task">Обычная задача</option><option value="workout">Тренировка</option></select></label><fieldset id="workout-fields" class="workout-fields" hidden disabled><legend>Упражнения</legend><div id="exercise-draft"></div><button type="button" class="mini-note-settings" id="add-exercise">＋ Добавить упражнение</button><details class="exercise-import"><summary>Вставить список</summary><label>Одно упражнение на строку<textarea id="exercise-import-text" rows="4" placeholder="Приседания · 3 × 12&#10;Планка · 30 сек"></textarea></label><button type="button" class="mini-note-settings" id="exercise-import-add">Добавить из списка</button></details></fieldset><label>Заметки / программа<textarea id="task-notes" rows="3" maxlength="6000" placeholder="Например: день ног. Отдых между подходами — 2 минуты."></textarea></label><label>Повторение<select id="task-repeat"><option value="none">Не повторять</option><option value="weekday">В этот день каждую неделю</option><option value="daily">Каждый день</option><option value="weekly">Выбрать дни недели</option></select></label><label id="repeat-interval-field" hidden>Интервал в неделях<input id="repeat-interval" type="number" min="1" max="52" step="1" value="1" inputmode="numeric"></label><fieldset id="repeat-days" hidden><legend>В какие дни?</legend><div class="repeat-weekdays"><label><input type="checkbox" value="0"><span>Пн</span></label><label><input type="checkbox" value="1"><span>Вт</span></label><label><input type="checkbox" value="2"><span>Ср</span></label><label><input type="checkbox" value="3"><span>Чт</span></label><label><input type="checkbox" value="4"><span>Пт</span></label><label><input type="checkbox" value="5"><span>Сб</span></label><label><input type="checkbox" value="6"><span>Вс</span></label></div><p>Повторять с выбранной даты без ограничения срока.</p></fieldset><p id="series-hint" class="series-hint" hidden>Редактируется вся серия. Выполнение сохраняется отдельно для каждой даты.</p><div class="task-form-footer"><button class="primary" type="submit">Сохранить</button></div></form></dialog><dialog id="detail-dialog"><div class="section-heading"><h2 id="detail-title"></h2><button class="icon-button" id="detail-close" aria-label="Закрыть подробности">×</button></div><p class="series-hint" id="detail-date"></p><section id="detail-workout" hidden><h3>Упражнения</h3><div id="detail-progress"><span id="detail-progress-text" aria-live="polite"></span><progress id="detail-progress-bar" max="100" value="0" aria-label="Прогресс тренировки"></progress></div><ol id="detail-exercises"></ol></section><label class="mini-note-label" for="detail-note-input">Мои заметки</label><textarea id="detail-note-input" class="mini-note-input" maxlength="12000" placeholder="Напиши программу тренировки, упражнения, подходы или любые пометки…"></textarea><p class="series-hint" id="detail-hint"></p><div class="mini-note-footer"><button type="button" class="mini-note-settings danger-action" id="detail-delete">Удалить задачу</button><button class="mini-note-settings" id="detail-edit">✎ Настройки задачи</button></div></dialog><dialog id="delete-dialog"><h2 id="delete-heading">Удалить задачу?</h2><p class="series-hint" id="delete-description"></p><div class="delete-options"><button id="delete-one">Только на эту дату</button><button id="delete-series">Все предстоящие повторения</button><button id="delete-cancel">Отмена</button></div></dialog><div class="toast" id="toast" role="status"></div><script src="config.js?v=66028fe97e03"></script><script>
 const $=s=>document.querySelector(s);
 const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -658,12 +1172,17 @@ let now=new Date(),today=dateKey(now),monday=new Date(now.getFullYear(),now.getM
 let days=Array.from({length:7},(_,i)=>{const d=new Date(monday);d.setDate(d.getDate()+i);return dateKey(d)});
 let storageKey='den-journal-v1';let saved;try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
 let tasks=Array.isArray(saved?.tasks)?saved.tasks:[{id:crypto.randomUUID(),title:'Спланировать неделю и выбрать главное',date:today,category:'Личное',priority:'high',done:true},{id:crypto.randomUUID(),title:'Поработать над своим проектом',date:today,category:'Работа',priority:'high',done:false},{id:crypto.randomUUID(),title:'Выйти на прогулку без телефона',date:today,category:'Здоровье',priority:'normal',done:false},{id:crypto.randomUUID(),title:'Прочитать 20 страниц книги',date:today,category:'Учёба',priority:'low',done:false},{id:crypto.randomUUID(),title:'Разобрать почту и ответить на важное',date:today,category:'Работа',priority:'normal',done:true}];
+let meals=Array.isArray(saved?.meals)?saved.meals:[];
+let mealContext=0;
+function loadMeals(data){
+ meals=Array.isArray(data?.meals)?data.meals:[];
+}
 let recurring=Array.isArray(saved?.recurring)?saved.recurring:[];
 let view='today',filter='all',editId=null,selectedDate=today;
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const priorities={neutral:'Нейтрально',high:'Высокий',normal:'Обычный',low:'Низкий'};
 function toast(message){$('#toast').textContent=message;$('#toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('show'),2400)}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify({tasks,recurring,focus:$('#focus').value,notes:$('#notes').value}));window.denCloud?.schedule()}catch{toast('Не удалось сохранить: проверь доступ к хранилищу браузера')}}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify({tasks,recurring,meals,focus:$('#focus').value,notes:$('#notes').value}));window.denCloud?.schedule()}catch{toast('Не удалось сохранить: проверь доступ к хранилищу браузера')}}
 $('#focus').value=saved?.focus??'Выделить время на свой проект';$('#notes').value=saved?.notes??'';
 $('#focus').addEventListener('input',save);$('#notes').addEventListener('input',save);
 function labelDate(key){return new Date(key+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}
@@ -699,7 +1218,7 @@ function renderCompleted(){
  }
  if(!completed.length)list.textContent='Пока нет выполненных задач';
 }
-function render(){renderResults();renderCompleted();renderTodos();renderCalendar();$('#notes').readOnly=view==='today'&&isPast(selectedDate);for(const id of ['#add-top','#add-small','#add-bottom'])$(id).hidden=view==='today'&&isPast(selectedDate);renderAnalytics();const day=allTasks().filter(t=>t.date===selectedDate),week=allTasks().filter(t=>days.includes(t.date));const done=day.filter(t=>t.done).length,pct=Math.round(journalProgress(day));$('#day-pct').textContent=pct+'%';$('#day-count').textContent=`${done} из ${day.length} задач`;$('#day-bar').style.width=pct+'%';$('#week-done').textContent=week.filter(t=>t.done).length;$('#week-total').textContent=`из ${week.length} задач выполнено`;$('#all-count').textContent=undatedTasks().filter(t=>!t.done).length;$('#mini-bars').replaceChildren();$('#chart').replaceChildren();days.forEach((key,i)=>{const total=week.filter(t=>t.date===key),n=total.filter(t=>t.done).length,percent=journalProgress(total);const bar=document.createElement('i');bar.style.height=Math.max(12,percent)+'%';bar.title=`${labelDate(key)}: ${n} из ${total.length}`;$('#mini-bars').append(bar);const col=document.createElement('div');col.className='chart-col'+(key===today?' today':'');col.title=bar.title;const b=document.createElement('div');b.className='chart-bar';b.style.height=Math.max(5,percent)+'%';const l=document.createElement('label');l.textContent=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i];col.append(b,l);$('#chart').append(col)});$('#week-summary').textContent=week.length?`Выполнено ${Math.round(journalProgress(week))}% планов недели`:'На этой неделе пока нет задач';const list=scoped().filter(t=>!t.done||view==='today');$('#task-count').textContent=list.length;$('#remaining').textContent=`Осталось: ${list.filter(t=>!t.done).length}`;const visible=list.filter(t=>view!=='today'||filter==='all'||(filter==='done'?t.done:!t.done)).sort((a,b)=>Number(a.done)-Number(b.done)||(view==='today'?(a.dayPosition??Infinity)-(b.dayPosition??Infinity):0)||a.date.localeCompare(b.date)||(a.time||'24:00').localeCompare(b.time||'24:00'));$('#task-list').replaceChildren();if(!visible.length){const e=document.createElement('div');e.className='empty';e.textContent=view!=='today'?'Пока нет задач':filter==='done'?'Здесь появятся выполненные дела':filter==='open'?'Всё готово. Можно выдохнуть':'Пока чистый лист. Каким будет твой день?';$('#task-list').append(e)}const groups=[visible.filter(task=>!task.done),visible.filter(task=>task.done)];visible.forEach((t,index)=>{
+function render(){renderGym();renderFood();renderResults();renderCompleted();renderTodos();renderCalendar();$('#notes').readOnly=view==='today'&&isPast(selectedDate);for(const id of ['#add-top','#add-small','#add-bottom'])$(id).hidden=view==='today'&&isPast(selectedDate);renderAnalytics();const scheduled=allTasks(),day=scheduled.filter(t=>t.date===selectedDate),week=scheduled.filter(t=>days.includes(t.date));renderExtraWidgets(day,week,scheduled);const done=day.filter(t=>t.done).length,pct=Math.round(journalProgress(day));$('#day-pct').textContent=pct+'%';$('#day-count').textContent=`${done} из ${day.length} задач`;$('#day-bar').style.width=pct+'%';$('#week-done').textContent=week.filter(t=>t.done).length;$('#week-total').textContent=`из ${week.length} задач выполнено`;$('#all-count').textContent=undatedTasks().filter(t=>!t.done).length;$('#mini-bars').replaceChildren();$('#chart').replaceChildren();days.forEach((key,i)=>{const total=week.filter(t=>t.date===key),n=total.filter(t=>t.done).length,percent=journalProgress(total);const bar=document.createElement('i');bar.style.height=Math.max(12,percent)+'%';bar.title=`${labelDate(key)}: ${n} из ${total.length}`;$('#mini-bars').append(bar);const col=document.createElement('div');col.className='chart-col'+(key===today?' today':'');col.title=bar.title;const b=document.createElement('div');b.className='chart-bar';b.style.height=Math.max(5,percent)+'%';const l=document.createElement('label');l.textContent=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i];col.append(b,l);$('#chart').append(col)});$('#week-summary').textContent=week.length?`Выполнено ${Math.round(journalProgress(week))}% планов недели`:'На этой неделе пока нет задач';const list=scoped().filter(t=>!t.done||view==='today');$('#task-count').textContent=list.length;$('#remaining').textContent=`Осталось: ${list.filter(t=>!t.done).length}`;const visible=list.filter(t=>view!=='today'||filter==='all'||(filter==='done'?t.done:!t.done)).sort((a,b)=>Number(a.done)-Number(b.done)||(view==='today'?(a.dayPosition??Infinity)-(b.dayPosition??Infinity):0)||a.date.localeCompare(b.date)||(a.time||'24:00').localeCompare(b.time||'24:00'));$('#task-list').replaceChildren();if(!visible.length){const e=document.createElement('div');e.className='empty';e.textContent=view!=='today'?'Пока нет задач':filter==='done'?'Здесь появятся выполненные дела':filter==='open'?'Всё готово. Можно выдохнуть':'Пока чистый лист. Каким будет твой день?';$('#task-list').append(e)}const groups=[visible.filter(task=>!task.done),visible.filter(task=>task.done)];visible.forEach((t,index)=>{
  if(t.done&&!visible[index-1]?.done){
   const heading=document.createElement('h3');
   heading.className='completed-tasks-heading';
@@ -933,14 +1452,18 @@ $('#task-form').onsubmit=e=>{
  if(series&&isPast(series.startDate))series=forkSeries(series);
  if(repeat){
   if(series){Object.assign(series,{title,priority:data.priority,category:data.category,categoryColor:data.categoryColor,time:data.time,startDate,repeatInterval:interval,repeatAnchor:anchor,weekdays:selectedDays,notes:data.notes,subtasks:data.subtasks,kind:data.kind,exercises:data.exercises})}
-  else {const original=tasks.find(t=>t.id===editId);const completed={};if(original?.done&&selectedDays.includes((new Date(original.date+'T12:00:00').getDay()+6)%7))completed[original.date]=true;recurring.push({id:crypto.randomUUID(),title,priority:data.priority,category:data.category,categoryColor:data.categoryColor,time:data.time,startDate,repeatInterval:interval,repeatAnchor:anchor,weekdays:selectedDays,dayPosition:original?.dayPosition,completed,skipped:[],exerciseCompletion:original?.exerciseCompletion?{[original.date]:original.exerciseCompletion}:{},notes:data.notes,subtasks:data.subtasks,kind:data.kind,exercises:data.exercises,subtaskCompletion:original?.date?{[original.date]:Object.fromEntries(data.subtasks.map(s=>[s.id,!!s.done]))}:{}});if(original)tasks=tasks.filter(t=>t.id!==editId)}
- }else if(series){recurring=recurring.filter(r=>r.id!==series.id);tasks.push({...data,id:crypto.randomUUID(),done:!!series.completed[data.date],dayPosition:series.dayPosition??series.dayPositions?.[data.date],exerciseCompletion:series.exerciseCompletion?.[data.date]??{}})}
+  else {const original=tasks.find(t=>t.id===editId);const completed={};if(original?.done&&selectedDays.includes((new Date(original.date+'T12:00:00').getDay()+6)%7))completed[original.date]=true;recurring.push({id:crypto.randomUUID(),title,priority:data.priority,category:data.category,categoryColor:data.categoryColor,time:data.time,startDate,repeatInterval:interval,repeatAnchor:anchor,weekdays:selectedDays,dayPosition:original?.dayPosition,completed,skipped:[],exerciseLog:original?.exerciseLog?{[original.date]:original.exerciseLog}:{},exerciseCompletion:original?.exerciseCompletion?{[original.date]:original.exerciseCompletion}:{},notes:data.notes,subtasks:data.subtasks,kind:data.kind,exercises:data.exercises,subtaskCompletion:original?.date?{[original.date]:Object.fromEntries(data.subtasks.map(s=>[s.id,!!s.done]))}:{}});if(original)tasks=tasks.filter(t=>t.id!==editId)}
+ }else if(series){recurring=recurring.filter(r=>r.id!==series.id);tasks.push({...data,id:crypto.randomUUID(),done:!!series.completed[data.date],dayPosition:series.dayPosition??series.dayPositions?.[data.date],exerciseLog:series.exerciseLog?.[data.date]??{},exerciseCompletion:series.exerciseCompletion?.[data.date]??{}})}
  else if(editId)Object.assign(tasks.find(t=>t.id===editId),data);else tasks.push({...data,id:crypto.randomUUID(),done:false});
  save();$('#task-dialog').close();render();toast(repeat?'Повторение сохранено: '+seriesLabel({weekdays:selectedDays,repeatInterval:interval}):'Задача сохранена');
 };$('#task-title').oninput=()=>$('#task-title').setCustomValidity('');
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));render()});function showView(tab){
  const settings=tab==='settings';
- $('#journal-screen').hidden=settings||tab==='todo';
+ const food=tab==='food';
+ const gym=tab==='gym';
+ $('#gym-screen').hidden=!gym;
+ $('#food-screen').hidden=!food;
+ $('#journal-screen').hidden=settings||food||gym||tab==='todo';
  $('#todo-screen').hidden=tab!=='todo';
  $('#settings-screen').hidden=!settings;
  document.querySelectorAll('[data-view]').forEach(button=>{
@@ -949,14 +1472,165 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.da
   if(active)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
  });
- if(settings)renderResults();
- if(!settings&&tab!=='todo'){view=tab;$('#journal-screen').dataset.view=tab;render()}
+ if(settings)showCatalog();
+ if(food)renderFood();
+ if(gym)renderGym();
+ if(!settings&&!food&&!gym&&tab!=='todo'){view=tab;$('#journal-screen').dataset.view=tab;render()}
 }
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{
  showView(button.dataset.view);
  window.scrollTo(0,0);
 });
-window.addEventListener('storage',e=>{if(e.key===storageKey){try{const data=JSON.parse(e.newValue);if(data?.tasks){tasks=data.tasks;recurring=Array.isArray(data.recurring)?data.recurring:[];$('#focus').value=data.focus??'';$('#notes').value=data.notes??'';render()}}catch{}}});
+const navPreferenceKey='den-optional-navigation';
+const navPreferences=[...document.querySelectorAll('[data-nav-option]')];
+function loadNavPreferences(){
+ let hidden=[];
+ try{
+  const saved=JSON.parse(localStorage.getItem(navPreferenceKey));
+  if(Array.isArray(saved))hidden=saved;
+ }catch{}
+ for(const toggle of navPreferences){
+  toggle.checked=!hidden.includes(toggle.dataset.navOption);
+  $('.nav[data-view="'+toggle.dataset.navOption+'"]').hidden=!toggle.checked;
+ }
+ const current=$('.nav.active');
+ if(current?.hidden)showView('today');
+}
+for(const toggle of navPreferences){
+ toggle.onchange=()=>{
+  $('.nav[data-view="'+toggle.dataset.navOption+'"]').hidden=!toggle.checked;
+  try{
+   localStorage.setItem(navPreferenceKey,JSON.stringify(navPreferences.filter(input=>!input.checked).map(input=>input.dataset.navOption)));
+  }catch{toast('Браузер не разрешил сохранить настройки меню.')}
+ };
+}
+loadNavPreferences();
+window.addEventListener('storage',event=>{
+ if(event.key===navPreferenceKey||event.key===null)loadNavPreferences();
+});
+function setupNavigationOrder(){
+ const navigation=$('.sidebar nav');
+ const buttons=[...navigation.querySelectorAll('.nav')];
+ const key='den-navigation-order';
+ const mobile=matchMedia('(max-width: 700px)');
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ const byView=new Map(buttons.map(button=>[button.dataset.view,button]));
+ let saved;
+ try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+ if(Array.isArray(saved)){
+  for(const view of new Set([...saved,...byView.keys()])){
+   if(byView.has(view))navigation.append(byView.get(view));
+  }
+ }
+ function persist(){
+  try{localStorage.setItem(key,JSON.stringify([...navigation.children].map(button=>button.dataset.view)))}
+  catch{toast('Браузер не разрешил сохранить порядок вкладок.')}
+ }
+ const visible=()=>[...navigation.children].filter(button=>!button.hidden);
+ const animations=new WeakMap();
+ function move(button,target,after){
+  const siblings=visible().filter(item=>item!==button);
+  const before=siblings.map(item=>({item,x:item.getBoundingClientRect().left,y:item.getBoundingClientRect().top}));
+  navigation.insertBefore(button,after?target.nextElementSibling:target);
+  if(reducedMotion.matches)return;
+  for(const {item,x,y} of before){
+   animations.get(item)?.cancel();
+   const rect=item.getBoundingClientRect();
+   if(x!==rect.left||y!==rect.top){
+    animations.set(item,item.animate(
+     [{transform:`translate(${x-rect.left}px,${y-rect.top}px)`},{transform:'none'}],
+     {duration:180,easing:'ease-out'}
+    ));
+   }
+  }
+ }
+ let drag=null,suppressClick=false;
+ navigation.addEventListener('click',event=>{
+  if(!suppressClick||event.detail===0)return;
+  event.preventDefault();
+  event.stopPropagation();
+  suppressClick=false;
+ },true);
+ navigation.addEventListener('contextmenu',event=>{
+  if(event.target.closest('.nav'))event.preventDefault();
+ });
+ navigation.addEventListener('pointerdown',event=>{
+  const button=event.target.closest('.nav');
+  if(!button||!event.isPrimary||event.button!==0)return;
+  suppressClick=false;
+  const rect=button.getBoundingClientRect();
+  const state={
+   button,id:event.pointerId,x:event.clientX,y:event.clientY,
+   gripX:event.clientX-rect.left,gripY:event.clientY-rect.top,
+   original:[...navigation.children],active:false
+  };
+  drag=state;
+  state.timer=setTimeout(()=>{
+   if(drag!==state)return;
+   state.active=true;
+   suppressClick=true;
+   animations.get(button)?.cancel();
+   button.classList.add('nav-dragging');
+   navigation.setPointerCapture(state.id);
+  },600);
+ });
+ window.addEventListener('pointermove',event=>{
+  if(!drag||event.pointerId!==drag.id)return;
+  const {button}=drag;
+  if(!drag.active){
+   if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>8){
+    clearTimeout(drag.timer);
+    drag=null;
+   }
+   return;
+  }
+  const horizontal=mobile.matches;
+  const pointer=horizontal?event.clientX:event.clientY;
+  const items=visible(),from=items.indexOf(button);
+  const target=items.find((item,index)=>{
+   if(item===button)return false;
+   const rect=item.getBoundingClientRect();
+   const start=horizontal?rect.left:rect.top;
+   const length=horizontal?rect.width:rect.height;
+   if(pointer<start||pointer>start+length)return false;
+   const center=start+length/2;
+   return index>from?pointer>=center:pointer<=center;
+  });
+  if(target)move(button,target,items.indexOf(target)>from);
+  button.style.transform='none';
+  const rect=button.getBoundingClientRect();
+  const x=horizontal?event.clientX-rect.left-drag.gripX:0;
+  const y=horizontal?0:event.clientY-rect.top-drag.gripY;
+  button.style.transform=`translate(${x}px,${y}px) scale(1.04)`;
+ });
+ function finish(event){
+  if(!drag||event.pointerId!==drag.id)return;
+  const {button,active,timer,original}=drag;
+  clearTimeout(timer);
+  drag=null;
+  if(!active)return;
+  button.style.removeProperty('transform');
+  button.classList.remove('nav-dragging');
+  if(event.type==='pointercancel')navigation.append(...original);
+  else persist();
+ }
+ window.addEventListener('pointerup',finish);
+ window.addEventListener('pointercancel',finish);
+ navigation.addEventListener('keydown',event=>{
+  const backward=['ArrowLeft','ArrowUp'].includes(event.key);
+  if(!event.altKey||(!backward&&!['ArrowRight','ArrowDown'].includes(event.key)))return;
+  const button=event.target.closest('.nav');
+  const items=visible();
+  const next=button&&items[items.indexOf(button)+(backward?-1:1)];
+  if(!next)return;
+  event.preventDefault();
+  move(button,next,!backward);
+  button.focus({preventScroll:true});
+  persist();
+ });
+}
+setupNavigationOrder();
+window.addEventListener('storage',e=>{if(e.key===storageKey){try{const data=JSON.parse(e.newValue);if(data?.tasks){loadMeals(data);tasks=data.tasks;recurring=Array.isArray(data.recurring)?data.recurring:[];$('#focus').value=data.focus??'';$('#notes').value=data.notes??'';render()}}catch{}}});
 
 function shiftWeek(offset){const d=new Date(days[0]+'T12:00:00');d.setDate(d.getDate()+offset*7);monday=d;days=Array.from({length:7},(_,i)=>{const k=new Date(d);k.setDate(k.getDate()+i);return dateKey(k)});selectedDate=days[(new Date(selectedDate+'T12:00:00').getDay()+6)%7];render()}
 function selectDay(key){selectedDate=key;showView('today')}
@@ -1205,9 +1879,9 @@ function updateWorkoutProgress(task){
  $('#detail-progress-text').textContent=`${done} из ${total} · ${percent}%`;
  $('#detail-progress-bar').value=percent;
 }
-function allTasks(){
- const dates=new Set(days);dates.add(selectedDate);
- recurring.forEach(r=>[...Object.keys(r.completed),...Object.keys(r.subtaskCompletion??{}),...Object.keys(r.exerciseCompletion??{})].forEach(d=>dates.add(d)));
+function allTasks(extraDates=[]){
+ const dates=new Set([...days,...extraDates]);dates.add(selectedDate);
+ recurring.forEach(r=>[...Object.keys(r.completed),...Object.keys(r.subtaskCompletion??{}),...Object.keys(r.exerciseCompletion??{}),...Object.keys(r.exerciseLog??{})].forEach(d=>dates.add(d)));
  const current=dateKey(new Date());
  for(const series of recurring){
   const start=series.startDate>current?series.startDate:current;
@@ -1222,7 +1896,7 @@ function allTasks(){
   }
  }
  const instances=[];
- recurring.forEach(r=>{for(const date of dates){if(!occursOn(r,date))continue;instances.push({id:r.id+':'+date,seriesId:r.id,kind:r.kind,exercises:r.exercises,title:r.title,priority:r.priority,category:r.category,categoryColor:r.categoryColor,time:r.time,exerciseCompletion:r.exerciseCompletion?.[date],dayPosition:r.dayPosition??r.dayPositions?.[date],date,done:!!r.completed[date],notes:r.notes??'',subtasks:(r.subtasks??[]).map(s=>({...s,done:!!r.subtaskCompletion?.[date]?.[s.id]}))})}});
+ recurring.forEach(r=>{for(const date of dates){if(!occursOn(r,date))continue;instances.push({id:r.id+':'+date,seriesId:r.id,kind:r.kind,exercises:r.exercises,title:r.title,priority:r.priority,category:r.category,categoryColor:r.categoryColor,time:r.time,exerciseCompletion:r.exerciseCompletion?.[date],exerciseLog:r.exerciseLog?.[date],dayPosition:r.dayPosition??r.dayPositions?.[date],date,done:!!r.completed[date],notes:r.notes??'',subtasks:(r.subtasks??[]).map(s=>({...s,done:!!r.subtaskCompletion?.[date]?.[s.id]}))})}});
  return [...tasks.filter(task=>task.kind!=='todo'),...instances].map(task=>{
   if(!hasExercises(task))return task;
   const {done,total}=workoutProgress(task);
@@ -1258,7 +1932,7 @@ function forkSeries(series){
  future.repeatAnchor=series.repeatAnchor??series.startDate;
  future.startDate=current;
  series.endDate=lastPastDate();
- for(const name of ['completed','exerciseCompletion','subtaskCompletion','dayPositions']){
+ for(const name of ['completed','exerciseCompletion','exerciseLog','subtaskCompletion','dayPositions']){
   const entries=Object.entries(series[name]??{});
   series[name]=Object.fromEntries(entries.filter(([date])=>date<current));
   future[name]=Object.fromEntries(entries.filter(([date])=>date>=current));
@@ -1298,6 +1972,37 @@ $('#delete-dialog').addEventListener('close',()=>{pendingDelete=null});
 
 function detailTask(){return tasks.find(t=>t.kind==='todo'&&t.id===detailTaskId)??allTasks().find(t=>t.id===detailTaskId)}
 function openDetails(id){detailTaskId=id;renderDetails();$('#detail-dialog').showModal()}
+function previousExercise(workouts, task, exercise){
+ const normalize=name=>name.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('ru');
+ const name=normalize(exercise.name);
+ let previous;
+ for(const workout of workouts){
+  if(workout.kind!=='workout'||workout.date>=task.date||previous?.date>=workout.date)continue;
+  const match=workout.exercises?.find(item=>item.id===exercise.id) ??
+   workout.exercises?.find(item=>normalize(item.name)===name);
+  const entry=match&&workout.exerciseLog?.[match.id];
+  if(entry&&Number.isFinite(entry.weight))previous={...entry,date:workout.date};
+ }
+ return previous;
+}
+function exerciseWeightHint(previous,isPastWorkout){
+ const hint=document.createElement('p');
+ hint.className='exercise-weight-hint';
+ if(!previous){
+  hint.textContent='Прошлый вес: пока нет записи.';
+  return hint;
+ }
+ const weight=previous.weight.toLocaleString('ru-RU');
+ const last=document.createElement('span');
+ last.textContent=`Прошлый вес: ${weight} кг · ${labelDate(previous.date)}`;
+ hint.append(last);
+ if(!isPastWorkout){
+  const next=document.createElement('span');
+  next.textContent=`Ориентир на эту тренировку: ${weight} кг, если прошлый вес был комфортным.`;
+  hint.append(next);
+ }
+ return hint;
+}
 function renderDetails(){
  const task=detailTask();if(!task){$('#detail-dialog').close();return}
  $('#detail-title').textContent=task.title;$('#detail-date').textContent=(task.date?labelDate(task.date):'Без даты')+(task.seriesId?' · ↻ '+seriesLabel(recurring.find(r=>r.id===task.seriesId)):'');
@@ -1307,6 +2012,7 @@ function renderDetails(){
  const list=$('#detail-exercises');
  list.replaceChildren();
  if(task.kind==='workout'){
+  const workouts=allTasks();
   for(const exercise of orderedExercises(task)){
    const entry=document.createElement('li');
    const label=document.createElement('label');
@@ -1331,7 +2037,7 @@ function renderDetails(){
     render();
    };
    label.append(check,exercise.details?exercise.name+' · '+exercise.details:exercise.name);
-   entry.append(label);
+   entry.append(label,exerciseWeightHint(previousExercise(workouts,task,exercise),isPast(task.date)));
    list.append(entry);
   }
   if(!list.childElementCount){
@@ -1436,6 +2142,218 @@ themeMedia.addEventListener('change',e=>{try{if(!localStorage.getItem('den-theme
 window.addEventListener('storage',e=>{if(e.key==='den-theme')applyTheme(e.newValue||(themeMedia.matches?'dark':'light'))});
 applyTheme(document.documentElement.dataset.theme||'light');
 
+function numberStepper(input,label){
+ const wrapper=document.createElement('span');
+ wrapper.className='number-stepper';
+ const controls=document.createElement('span');
+ controls.className='number-stepper-buttons';
+ input.setAttribute('aria-label',label);
+ for(const direction of [1,-1]){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className=direction>0?'step-up':'step-down';
+  button.setAttribute('aria-label',(direction>0?'Увеличить: ':'Уменьшить: ')+label);
+  button.onclick=()=>{
+   if(input.disabled||input.readOnly)return;
+   const before=input.value;
+   if(input.step==='any'){
+    const min=input.min===''?-Infinity:Number(input.min);
+    const max=input.max===''?Infinity:Number(input.max);
+    const step=input.dataset.increment??1;
+    const value=(Number.isFinite(input.valueAsNumber)?input.valueAsNumber:0)+direction*step;
+    input.value=String(Number(Math.max(min,Math.min(max,value)).toFixed(6)));
+   }else if(direction>0)input.stepUp();
+   else input.stepDown();
+   if(input.value!==before){
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+  };
+  controls.append(button);
+ }
+ wrapper.append(input,controls);
+ return wrapper;
+}
+for(const [id,label] of [['food-quantity','Количество'],['food-calories','Калории'],['repeat-interval','Интервал в неделях']]){
+ const input=document.getElementById(id);
+ const parent=input.parentElement;
+ parent.append(numberStepper(input,label));
+}
+
+function gymVolume(entry){
+ return entry.weight*entry.reps*entry.sets;
+}
+function renderGym(){
+ if($('#gym-screen').hidden)return;
+ const list=$('#gym-list');
+ const expanded=new Set([...list.querySelectorAll('details[open]')].map(entry=>entry.dataset.workoutId));
+ const workouts=allTasks().filter(task=>task.kind==='workout').sort((a,b)=>b.date.localeCompare(a.date));
+ list.replaceChildren();
+ for(const workout of workouts){
+  const card=document.createElement('details');
+  card.className='tasks-panel settings-card gym-card';
+  card.dataset.workoutId=workout.id;
+  card.open=expanded.has(workout.id);
+  const title=document.createElement('summary');
+  title.textContent=`${workout.title} · ${labelDate(workout.date)}${workout.done?' · ✓':''}`;
+  card.append(title);
+  for(const exercise of orderedExercises(workout)){
+   const current=workout.exerciseLog?.[exercise.id];
+   const previous=previousExercise(workouts,workout,exercise);
+   const form=document.createElement('form');
+   form.className='gym-exercise';
+   const name=document.createElement('h3');
+   name.textContent=exercise.name;
+   form.append(name,exerciseWeightHint(previous,isPast(workout.date)));
+   const fields=document.createElement('div');
+   fields.className='gym-fields';
+   const inputs={};
+   const editable=canMarkCompletion(workout.date)&&workout.date<=dateKey(new Date());
+   for(const [key,label,min,max,step] of [['weight','Вес, кг',0,2000,'any'],['reps','Повторы',1,1000,'1'],['sets','Подходы',1,100,'1']]){
+    const field=document.createElement('label');
+    field.textContent=label;
+    const input=document.createElement('input');
+    input.type='number';
+    input.min=min;
+    input.max=max;
+    input.step=step;
+    input.inputMode=key==='weight'?'decimal':'numeric';
+    input.value=current?.[key]??'';
+    input.required=true;
+    input.readOnly=!editable;
+    inputs[key]=input;
+    if(key==='weight')input.dataset.increment='0.5';
+    field.append(editable?numberStepper(input,label):input);
+    fields.append(field);
+   }
+   form.append(fields);
+   const feedback=document.createElement('p');
+   feedback.className='food-status';
+   feedback.setAttribute('role','status');
+   function showVolume(entry){
+    const volume=gymVolume(entry);
+    const delta=previous?volume-gymVolume(previous):0;
+    feedback.textContent=`Объём: ${volume.toLocaleString('ru-RU')} кг`+
+     (previous?` · к прошлой тренировке: ${delta>0?'+':''}${delta.toLocaleString('ru-RU')} кг`:'');
+   }
+   if(current)showVolume(current);
+   else if(previous){
+    feedback.textContent=`Прошлая тренировка: ${previous.weight} кг × ${previous.reps} × ${previous.sets}`;
+   }
+   form.append(feedback);
+   if(editable){
+    const submit=document.createElement('button');
+    submit.type='submit';
+    submit.className='theme-toggle';
+    submit.textContent='Сохранить показатели';
+    form.append(submit);
+    form.onsubmit=event=>{
+     event.preventDefault();
+     if(!canMarkCompletion(workout.date)||workout.date>dateKey(new Date()))return;
+     const target=workout.seriesId?recurring.find(item=>item.id===workout.seriesId):tasks.find(item=>item.id===workout.id);
+     if(!target?.exercises?.some(item=>item.id===exercise.id))return;
+     const values=Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.valueAsNumber]));
+     if(!form.checkValidity()||!Object.values(values).every(Number.isFinite))return;
+     target.exerciseLog??={};
+     const log=workout.seriesId?(target.exerciseLog[workout.date]??={}):target.exerciseLog;
+     log[exercise.id]=values;
+     save();
+     showVolume(values);
+    };
+   }
+   card.append(form);
+  }
+  if(!workout.exercises?.length){
+   const hint=document.createElement('p');
+   hint.textContent='Добавь упражнения в настройках задачи.';
+   card.append(hint);
+  }
+  list.append(card);
+ }
+ if(!workouts.length)list.textContent='Здесь появятся задачи с типом «Тренировка».';
+}
+
+function renderFood(){
+ const date=dateKey(new Date());
+ const entries=meals.filter(meal=>meal.date===date);
+ $('#food-total').textContent=entries.reduce((sum,meal)=>sum+meal.calories,0);
+ const list=$('#food-list');
+ list.replaceChildren();
+ for(const meal of entries){
+  const item=document.createElement('li');
+  const label=document.createElement('span');
+  label.textContent=meal.description+(meal.quantity&&meal.unit?` · ${meal.quantity.toLocaleString('ru-RU')} ${meal.unit}`:'');
+  const amount=document.createElement('strong');
+  amount.textContent=meal.calories+' ккал';
+  const remove=document.createElement('button');
+  remove.type='button';
+  remove.className='icon-button';
+  remove.textContent='×';
+  remove.setAttribute('aria-label','Удалить запись: '+meal.description);
+  remove.onclick=()=>{
+   meals=meals.filter(entry=>entry.id!==meal.id);
+   save();
+   renderFood();
+  };
+  item.append(label,amount,remove);
+  list.append(item);
+ }
+ if(!entries.length){
+  const empty=document.createElement('li');
+  empty.textContent='Сегодня записей пока нет.';
+  list.append(empty);
+ }
+}
+function clearMealEstimate(){
+ $('#food-calories').value='';
+ $('#food-status').textContent='';
+}
+for(const id of ['#food-description','#food-quantity','#food-unit'])$(id).addEventListener('input',clearMealEstimate);
+function mealDescription(){
+ const food=$('#food-description').value.trim(),quantity=$('#food-quantity');
+ return food&&quantity.checkValidity()?`${food} — порция ${quantity.value} ${$('#food-unit').value}`:'';
+}
+$('#food-estimate').onclick=async()=>{
+ const description=mealDescription();
+ const status=$('#food-status');
+ if(!description){status.textContent='Опиши блюдо и укажи порцию.';($('#food-description').value.trim()?$('#food-quantity'):$('#food-description')).focus();return}
+ const button=$('#food-estimate');
+ const context=mealContext;
+ const calories=$('#food-calories').value;
+ button.disabled=true;
+ status.textContent='Считаю…';
+ try{
+  const result=await window.denCloud.estimateMeal(description);
+  if(context!==mealContext||description!==mealDescription()||calories!==$('#food-calories').value)return;
+  $('#food-calories').value=result.calories;
+  status.textContent='Примерная оценка. '+result.assumptions;
+ }catch(error){
+  if(context!==mealContext||description!==mealDescription())return;
+  const messages={
+   session_required:'Войди в аккаунт, чтобы получить оценку GPT.',
+   food_unavailable:'GPT пока не подключён. Калории можно ввести вручную.',
+   food_limit:'Лимит оценок на сегодня исчерпан.',
+   food_unclear:'Уточни, что было в блюде и сколько ты съел.'
+  };
+  status.textContent=messages[error.code]??'Не удалось получить оценку. Попробуй позже или введи калории вручную.';
+ }finally{
+  if(context===mealContext)button.disabled=false;
+ }
+};
+$('#food-form').onsubmit=event=>{
+ event.preventDefault();
+ const description=$('#food-description').value.trim();
+ const calories=$('#food-calories').valueAsNumber;
+ if(!description||!Number.isInteger(calories)||calories<0||calories>20000)return;
+ mealContext++;
+ meals.push({id:crypto.randomUUID(),date:dateKey(new Date()),description,quantity:$('#food-quantity').valueAsNumber,unit:$('#food-unit').value,calories});
+ event.currentTarget.reset();
+ $('#food-estimate').disabled=false;
+ $('#food-status').textContent='';
+ save();
+ renderFood();
+};
+
 function resultPeriodStart(end,months){
  if(!months)return '';
  const first=new Date(end.getFullYear(),end.getMonth()-months,1);
@@ -1464,15 +2382,285 @@ function renderResults(){
  for(const [type,count] of Object.entries(counts))$('#results-'+type).textContent=count;
 }
 
-function showSettingsPanel(id){
+const chatForm=$('#chat-form');
+const chatThread=$('#chat-thread');
+const chatInput=$('#chat-input');
+const chatStatus=$('#chat-status');
+const chatSend=$('#chat-send');
+const chatHistory=$('#chat-history');
+const chatHistoryList=$('#chat-history-list');
+const chatNew=$('#chat-reset');
+let chatMessages=[],chatGeneration=0,chatId=null,chatHistoryEntries=[];
+function setChatBusy(busy){
+ chatSend.disabled=busy;
+ chatNew.disabled=busy;
+ chatInput.readOnly=busy;
+ for(const button of chatHistoryList.querySelectorAll('button'))button.disabled=busy;
+}
+function renderChatHistory(){
+ chatHistoryList.replaceChildren();
+ for(const conversation of chatHistoryEntries){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='chat-history-item';
+  button.textContent=conversation.messages[0].text.slice(0,90);
+  button.setAttribute('aria-pressed',String(conversation.id===chatId));
+  button.onclick=()=>{
+   resetChat(conversation);
+   chatHistory.open=false;
+   chatInput.focus({preventScroll:true});
+  };
+  chatHistoryList.append(button);
+ }
+ if(!chatHistoryEntries.length)chatHistoryList.textContent='Пока нет сохранённых чатов.';
+}
+function resetChat(conversation){
+ chatGeneration++;
+ chatId=conversation?.id??null;
+ chatMessages=conversation?.messages??[];
+ chatThread.replaceChildren();
+ for(const message of chatMessages)appendChatMessage(message.role,message.text);
+ $('#chat-empty').hidden=chatMessages.length>0;
+ chatForm.reset();
+ $('#chat-attachments').open=false;
+ chatStatus.textContent='';
+ renderChatHistory();
+ setChatBusy(false);
+}
+function readChatHistory(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(storageKey+'-chats'));
+  chatHistoryEntries=Array.isArray(saved)?saved.filter(entry=>typeof entry?.id==='string'&&
+   Array.isArray(entry.messages)&&entry.messages.length&&entry.messages.length%2===0&&
+   entry.messages.every((message,index)=>message?.role===(index%2?'assistant':'user')&&typeof message.text==='string')):[];
+ }catch{chatHistoryEntries=[]}
+ resetChat(chatHistoryEntries[0]);
+}
+function saveChatHistory(){
+ chatId??=crypto.randomUUID();
+ chatHistoryEntries=[{id:chatId,messages:chatMessages},...chatHistoryEntries.filter(entry=>entry.id!==chatId)].slice(0,25);
+ try{localStorage.setItem(storageKey+'-chats',JSON.stringify(chatHistoryEntries))}
+ catch{chatStatus.textContent='Браузер не смог сохранить историю чатов.';}
+ renderChatHistory();
+}
+chatNew.onclick=()=>{
+ resetChat();
+ chatHistory.open=false;
+ chatInput.focus({preventScroll:true});
+};
+function appendChatMessage(role,text){
+ const entry=document.createElement('article');
+ entry.className='chat-message';
+ entry.dataset.role=role;
+ const author=document.createElement('strong');
+ author.textContent=role==='user'?'Ты':'ChatGPT';
+ const body=document.createElement('p');
+ body.textContent=text;
+ entry.append(author,body);
+ chatThread.append(entry);
+ chatThread.scrollTop=chatThread.scrollHeight;
+ return entry;
+}
+function chatJournalContext(){
+ const scopes=new Set([...chatForm.querySelectorAll('input[name=chat-scope]:checked')].map(input=>input.value));
+ if(!scopes.size)return {};
+ const end=new Date();
+ const period=Number(chatForm.elements['chat-period'].value);
+ const dates=Array.from({length:period},(_,index)=>{
+  const day=new Date(end);
+  day.setDate(day.getDate()-index);
+  return dateKey(day);
+ });
+ const through=dates[0],from=dates.at(-1);
+ const context={from,through};
+ const inPeriod=date=>date>=from&&date<=through;
+ if(scopes.has('meals')){
+  const entries=meals.filter(meal=>inPeriod(meal.date)).sort((a,b)=>b.date.localeCompare(a.date));
+  const totals={};
+  for(const meal of entries)totals[meal.date]=(totals[meal.date]??0)+meal.calories;
+  context.meals={count:entries.length,dailyCalories:totals,recent:entries.slice(0,20).map(({date,description,quantity,unit,calories})=>({date,description:description.slice(0,120),quantity,unit,calories}))};
+ }
+ if(scopes.has('tasks')||scopes.has('workouts')){
+  const entries=allTasks(dates).filter(task=>inPeriod(task.date)).sort((a,b)=>b.date.localeCompare(a.date));
+  if(scopes.has('tasks')){
+   const regular=entries.filter(task=>task.kind!=='workout');
+   const todos=undatedTasks();
+   context.tasks={scheduled:regular.length,completed:regular.filter(task=>task.done).length,
+    completedTodos:todos.filter(task=>task.done&&inPeriod(task.completedDate)).length,
+    openTodos:todos.filter(task=>!task.done).length,
+    recent:regular.slice(0,30).map(({date,title,done})=>({date,title:title.slice(0,100),done}))};
+  }
+  if(scopes.has('workouts')){
+   const workouts=entries.filter(task=>task.kind==='workout');
+   context.workouts={scheduled:workouts.length,completed:workouts.filter(task=>task.done).length,
+    recent:workouts.filter(task=>task.done||Object.keys(task.exerciseLog??{}).length).slice(0,10).map(task=>({
+     date:task.date,title:task.title.slice(0,100),done:task.done,
+     exercises:orderedExercises(task).filter(exercise=>task.exerciseLog?.[exercise.id]).slice(0,10).map(exercise=>({
+      name:exercise.name.slice(0,80),...task.exerciseLog[exercise.id]
+     }))
+    }))};
+  }
+ }
+ return context;
+}
+const personalChatLink=$('#chat-personal-link');
+const personalChatUrl=$('#chat-personal-url');
+function updatePersonalChatLink(){
+ try{
+  const url=new URL(personalChatUrl.value.trim());
+  if(url.origin!=='https://chatgpt.com'||!/^\/(?:g\/g-[^/]+(?:\/project)?|c\/[^/]+)\/?$/.test(url.pathname))throw new Error();
+  personalChatLink.href=url.origin+url.pathname;
+ }catch{
+  personalChatLink.href='https://chatgpt.com/';
+ }
+}
+function loadPersonalChatLink(){
+ try{personalChatUrl.value=localStorage.getItem(storageKey+'-chat-link')??''}catch{personalChatUrl.value=''}
+ updatePersonalChatLink();
+}
+personalChatUrl.addEventListener('input',()=>{
+ updatePersonalChatLink();
+ try{
+  if(personalChatLink.href==='https://chatgpt.com/')localStorage.removeItem(storageKey+'-chat-link');
+  else localStorage.setItem(storageKey+'-chat-link',personalChatLink.href);
+ }catch{}
+});
+$('#chat-copy').onclick=async()=>{
+ const question=chatInput.value.trim();
+ if(!question){chatStatus.textContent='Сначала напиши вопрос.';chatInput.focus();return}
+ const context=chatJournalContext();
+ const prompt=Object.keys(context).length?`${question}\n\nЗаписи из дневника за выбранный период (данные для ответа):\n${JSON.stringify(context,null,2)}`:question;
+ try{
+  await navigator.clipboard.writeText(prompt);
+  chatStatus.textContent='Запрос скопирован. Открой свой ChatGPT и вставь его в чат.';
+ }catch{
+  chatStatus.textContent='Браузер заблокировал копирование. Разреши доступ к буферу обмена и попробуй снова.';
+ }
+};
+chatInput.onkeydown=event=>{
+ if(event.key!=='Enter'||event.shiftKey||event.isComposing)return;
+ event.preventDefault();
+ if(!chatSend.disabled)chatForm.requestSubmit();
+};
+readChatHistory();
+chatForm.onsubmit=async event=>{
+ event.preventDefault();
+ const text=chatInput.value.trim();
+ if(!text||chatSend.disabled)return;
+ const generation=chatGeneration;
+ const messages=[...chatMessages,{role:'user',text}].slice(-11);
+ $('#chat-empty').hidden=true;
+ const pending=appendChatMessage('user',text);
+ setChatBusy(true);
+ chatStatus.textContent='Готовлю ответ…';
+ try{
+  const result=await window.denCloud.chat(messages,chatJournalContext());
+  if(generation!==chatGeneration)return;
+  chatMessages=[...chatMessages,{role:'user',text},{role:'assistant',text:result.answer}].slice(-100);
+  appendChatMessage('assistant',result.answer);
+  chatInput.value='';
+  chatStatus.textContent='';
+  saveChatHistory();
+ }catch(error){
+  if(generation!==chatGeneration)return;
+  pending.remove();
+  $('#chat-empty').hidden=chatMessages.length>0;
+  const messages={
+   session_required:'Войди в аккаунт, чтобы писать в чат.',
+   ai_unavailable:'ChatGPT пока не подключён на сервере.',
+   ai_limit:'Лимит запросов на сегодня исчерпан.'
+  };
+  chatStatus.textContent=messages[error.code]??'Не удалось получить ответ. Сообщение осталось в поле ввода.';
+ }finally{
+  if(generation===chatGeneration){
+   setChatBusy(false);
+  }
+ }
+};
+
+const catalogPanels=['appearance-panel','account-panel','completed-panel','results-panel','chat-panel'];
+const catalogTitles={
+ 'appearance-panel':'Настройки',
+ 'account-panel':'Настройки',
+ 'completed-panel':'Сделанные дела',
+ 'results-panel':'Итоги',
+ 'chat-panel':'ChatGPT'
+};
+function showCatalog(){
+ $('#catalog-home').hidden=false;
+ $('#catalog-header').hidden=true;
+ for(const id of catalogPanels)document.getElementById(id).hidden=true;
+}
+let nightlyRequest=0;
+async function refreshNightlySummary(enabled){
+ const request=++nightlyRequest;
+ const toggle=$('#nightly-enabled'),status=$('#nightly-status'),list=$('#nightly-reports');
+ toggle.disabled=true;
+ if(enabled===undefined){
+  toggle.checked=false;
+  list.replaceChildren();
+ }
+ status.textContent=enabled===undefined?'Загружаю итоги…':'Сохраняю настройку…';
+ try{
+  const result=await window.denCloud.nightlySummary(enabled);
+  if(request!==nightlyRequest)return;
+  toggle.checked=result.enabled;
+  toggle.disabled=false;
+  status.textContent=!result.ready?'GPT пока не подключён на сервере.':
+   result.enabled&&!result.reports.length?'Итог появится после 02:00, если за день были выполненные задачи.':'';
+  list.replaceChildren();
+  for(const [index,report] of result.reports.entries()){
+   const article=document.createElement('details');
+   article.open=index===0;
+   const title=document.createElement('summary');
+   title.textContent=labelDate(report.day);
+   const summary=document.createElement('p');
+   summary.textContent=report.summary;
+   article.append(title,summary);
+   list.append(article);
+  }
+ }catch(error){
+  if(request!==nightlyRequest)return;
+  if(enabled!==undefined)toggle.checked=!enabled;
+  toggle.disabled=enabled===undefined;
+  status.textContent=error.code==='session_required'?'Войди в аккаунт, чтобы получать ночные итоги.':
+   'Ночные итоги сейчас недоступны на сервере.';
+ }
+}
+$('#nightly-enabled').onchange=event=>refreshNightlySummary(event.target.checked);
+window.addEventListener('focus',()=>{
+ if(!$('#settings-screen').hidden&&!$('#results-panel').hidden&&!$('#nightly-enabled').disabled)refreshNightlySummary();
+});
+
+function showSettingsPanel(id,focusTitle=false){
+ if(id==='chat-panel')loadPersonalChatLink();
+ if(id==='results-panel')refreshNightlySummary();
+ $('#catalog-home').hidden=true;
+ $('#catalog-header').hidden=false;
+ $('#catalog-title').textContent=catalogTitles[id];
+ $('#settings-tabs').hidden=id!=='appearance-panel'&&id!=='account-panel';
+ for(const key of catalogPanels)document.getElementById(key).hidden=key!==id;
  for(const button of document.querySelectorAll('[data-settings]')){
   const selected=button.dataset.settings===id;
   button.classList.toggle('selected',selected);
   button.setAttribute('aria-pressed',String(selected));
-  document.getElementById(button.dataset.settings).hidden=!selected;
  }
+ if(focusTitle)$('#catalog-title').focus({preventScroll:true});
  renderResults();
 }
+let catalogTile;
+for(const tile of document.querySelectorAll('[data-catalog]')){
+ tile.onclick=()=>{
+  catalogTile=tile;
+  showSettingsPanel(tile.dataset.catalog,true);
+  window.scrollTo(0,0);
+ };
+}
+$('#catalog-back').onclick=()=>{
+ showCatalog();
+ (catalogTile??$('[data-catalog]')).focus({preventScroll:true});
+ window.scrollTo(0,0);
+};
 var resultsMonths=1,resultsCustomRange=null;
 function selectResultsPeriod(period){
  for(const button of document.querySelectorAll('[data-result-period]')){
@@ -1522,12 +2710,23 @@ document.querySelectorAll('[data-settings]').forEach(button=>{
 
 window.denJournal={
  showAccount(){showView('settings');showSettingsPanel('account-panel');window.scrollTo(0,0)},
- reconcile(data){tasks=Array.isArray(data?.tasks)?data.tasks:[];recurring=Array.isArray(data?.recurring)?data.recurring:[];if($('#focus').value!==(data?.focus??''))$('#focus').value=data?.focus??'';if($('#notes').value!==(data?.notes??''))$('#notes').value=data?.notes??'';render();this.cache()},
+ reconcile(data){loadMeals(data);tasks=Array.isArray(data?.tasks)?data.tasks:[];recurring=Array.isArray(data?.recurring)?data.recurring:[];if($('#focus').value!==(data?.focus??''))$('#focus').value=data?.focus??'';if($('#notes').value!==(data?.notes??''))$('#notes').value=data?.notes??'';render();this.cache()},
 
- snapshot(){return {tasks,recurring,focus:$('#focus').value,notes:$('#notes').value}},
+ snapshot(){return {tasks,recurring,meals,focus:$('#focus').value,notes:$('#notes').value}},
  activate(key,data){
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
-  resetTodoForm();storageKey=key;tasks=Array.isArray(data?.tasks)?data.tasks:[];recurring=Array.isArray(data?.recurring)?data.recurring:[];
+  mealContext++;
+  $('#food-form').reset();
+  $('#food-status').textContent='';
+  $('#food-estimate').disabled=false;
+  loadMeals(data);
+  resetTodoForm();storageKey=key;nightlyRequest++;
+  $('#nightly-enabled').disabled=true;
+  $('#nightly-enabled').checked=false;
+  $('#nightly-reports').replaceChildren();
+  $('#nightly-status').textContent='';
+  if(!$('#settings-screen').hidden&&!$('#results-panel').hidden)refreshNightlySummary();
+  readChatHistory();loadPersonalChatLink();tasks=Array.isArray(data?.tasks)?data.tasks:[];recurring=Array.isArray(data?.recurring)?data.recurring:[];
   $('#focus').value=data?.focus??'';$('#notes').value=data?.notes??'';
   filter='all';document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('selected',b.dataset.filter==='all'));render();
  },
@@ -1535,6 +2734,8 @@ window.denJournal={
  importGuest(guest){
   const known=new Set(tasks.map(t=>t.id)),seriesIds=new Set(recurring.map(r=>r.id));
   tasks.push(...(guest.tasks??[]).filter(t=>!known.has(t.id)));recurring.push(...(guest.recurring??[]).filter(r=>!seriesIds.has(r.id)));
+  const mealIds=new Set(meals.map(meal=>meal.id));
+  if(Array.isArray(guest.meals))meals.push(...guest.meals.filter(meal=>!mealIds.has(meal.id)));
   if(!$('#focus').value)$('#focus').value=guest.focus??'';if(!$('#notes').value)$('#notes').value=guest.notes??'';save();render();
  }
 };
@@ -1675,16 +2876,39 @@ $('#task-dialog').addEventListener('keydown',event=>{
  (openMenu?.summary??dateButton).focus();
 });
 
+function renderExtraWidgets(day, week, scheduled){
+ const remaining=day.filter(task=>!task.done);
+ $('#widget-remaining-value').textContent=remaining.length;
+ const next=[...remaining].sort((a,b)=>(a.time||'24:00').localeCompare(b.time||'24:00'))[0];
+ $('#widget-next-value').textContent=next?.title??'Планов больше нет';
+ $('#widget-next-caption').textContent=next?.time||labelDate(selectedDate);
+ const workouts=week.filter(task=>task.kind==='workout');
+ $('#widget-workouts-value').textContent=workouts.filter(task=>task.done).length+' / '+workouts.length;
+ const end=new Date();
+ const start=new Date(end);
+ start.setDate(start.getDate()-6);
+ const dates=new Set(scheduled.filter(task=>task.done&&task.date>=dateKey(start)&&task.date<=dateKey(end)).map(task=>task.date));
+ $('#widget-active-value').textContent=dates.size+' / 7';
+ $('#widget-todos-value').textContent=undatedTasks().filter(task=>!task.done).length;
+}
+
 function setupWidgets(){
  const screen=$('#journal-screen');
  const definitions=[
   ['calendar','Календарь','.calendar-panel'],
   ['balance','Баланс задач','.balance-top'],
-  ['progress','Прогресс дня и недели','.stats'],
+  ['day-progress','Прогресс дня','#day-progress-card','◉'],
+  ['week-progress','За эту неделю','#week-progress-card','▦'],
+  ['remaining','Осталось за день','#remaining-widget-card','◷'],
+  ['next','Следующая задача','#next-widget-card','↗'],
+  ['workouts','Тренировки','#workouts-widget-card','◈'],
+  ['active','Активные дни','#active-widget-card','▦'],
+  ['todos','Список дел','#todos-widget-card','☑'],
   ['tasks','Задачи','.content-grid .tasks-panel'],
   ['rhythm','Ритм недели','.week-panel'],
   ['notes','Заметки','.note-panel'],
-  ['analytics','Статистика','.analytics']
+  ['categories','На что уходит внимание','#category-widget-card','◫'],
+  ['activity','Маленькие победы','#activity-widget-card','↗']
  ];
  const grid=document.createElement('div');
  grid.className='day-widgets';
@@ -1702,126 +2926,308 @@ function setupWidgets(){
  visibilityPanel.setAttribute('aria-label','Виджеты на экране');
  let savedWidgets;
  try{savedWidgets=JSON.parse(localStorage.getItem('den-visible-widgets'))}catch{}
- const visibleWidgets=new Set(Array.isArray(savedWidgets)?savedWidgets:[]);
+ const previousGroups={progress:['day-progress','week-progress'],analytics:['categories','activity']};
+ const expandWidgetGroups=keys=>keys.flatMap(key=>Object.hasOwn(previousGroups,key)?previousGroups[key]:[key]);
+ const visibleWidgets=new Set(Array.isArray(savedWidgets)?expandWidgetGroups(savedWidgets):[]);
+ let savedSizes;
+ try{savedSizes=JSON.parse(localStorage.getItem('den-compact-widgets'))}catch{}
+ const resizableWidgets=new Set(['balance','day-progress','week-progress','remaining','next','workouts','active','todos']);
+ const compactWidgets=new Set(Array.isArray(savedSizes)?savedSizes.filter(key=>resizableWidgets.has(key)):[]);
  visibleWidgets.add('tasks');
- let editing=false;
+ const wideLayout=matchMedia('(min-width: 1000px)');
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ const positionsKey='den-widget-positions';
+ let layouts={},tallWidgets;
+ try{
+  const saved=JSON.parse(localStorage.getItem(positionsKey));
+  if(saved&&typeof saved==='object'&&!Array.isArray(saved))layouts=saved;
+  tallWidgets=JSON.parse(localStorage.getItem('den-tall-widgets'));
+ }catch{}
+ const tall=new Set(Array.isArray(tallWidgets)?tallWidgets.filter(key=>compactWidgets.has(key)):[]);
+ let placed=new Map(),editing=false;
+ const layoutName=()=>wideLayout.matches?'wide':'narrow';
+ const canMove=widget=>!widget.hidden&&(!wideLayout.matches||widget.dataset.widget!=='tasks');
+ function keepWidgetScroll(update, scrollTop=document.scrollingElement.scrollTop){
+  const page=document.scrollingElement;
+  update();
+  page.scrollTop=scrollTop;
+ }
+ function finishWidgetGesture(update,scrollTop){
+  const page=document.scrollingElement;
+  grid.style.minHeight=grid.offsetHeight+'px';
+  page.scrollTop=scrollTop;
+  keepWidgetScroll(update,scrollTop);
+  requestAnimationFrame(()=>{
+   if(editing&&view==='today')page.scrollTop=scrollTop;
+  });
+ }
+ function sizeOf(item){
+  return [item.classList.contains('widget-compact')?1:2,item.classList.contains('widget-tall')?2:1];
+ }
+ function positionWidgets(preferred){
+  const remembered=layouts[layoutName()]??{};
+  const items=[...grid.children].filter(canMove);
+  const occupied=new Set();
+  const next=new Map();
+  function place(item,col,row){
+   const [cols,rows]=sizeOf(item);
+   if(!Number.isInteger(row)||row<0||row>100||!Number.isInteger(col)||col<0||col+cols>2)return false;
+   const cells=[];
+   for(let y=row;y<row+rows;y++)for(let x=col;x<col+cols;x++)cells.push(y*2+x);
+   if(cells.some(cell=>occupied.has(cell)))return false;
+   cells.forEach(cell=>occupied.add(cell));
+   next.set(item,{col,row,cols,rows});
+   return true;
+  }
+  if(preferred&&items.includes(preferred.item)){
+   place(preferred.item,preferred.col,preferred.row);
+  }
+  for(const item of items){
+   if(next.has(item))continue;
+   const position=remembered[item.dataset.widget];
+   if(position)place(item,Math.min(position.col,2-sizeOf(item)[0]),position.row);
+  }
+  let cursor=0;
+  for(const item of items){
+   if(next.has(item))continue;
+   const [cols]=sizeOf(item);
+   let cell=Object.keys(remembered).length||preferred?0:cursor;
+   while(!place(item,cell%2,Math.floor(cell/2)))cell++;
+   cursor=cell+cols;
+  }
+  placed=next;
+  let rows=1;
+  for(const [item,position] of placed){
+   const {row,col,cols,rows:span}=position;
+   item.style.setProperty('--widget-column',(wideLayout.matches?2:1)+col);
+   item.style.setProperty('--widget-row',row+1);
+   item.style.setProperty('--widget-columns',cols);
+   item.style.setProperty('--widget-row-span',span);
+   rows=Math.max(rows,row+span);
+  }
+  grid.style.setProperty('--widget-rows',rows+(editing?1:0));
+ }
+ function savePositions(){
+  layouts[layoutName()]={...layouts[layoutName()],...Object.fromEntries([...placed].map(([item,{col,row}])=>[item.dataset.widget,{col,row}]))};
+  try{localStorage.setItem(positionsKey,JSON.stringify(layouts))}catch{}
+ }
  function updateVisibility(){
   for(const [key,item] of modules)item.hidden=!visibleWidgets.has(key);
+  positionWidgets();
  }
-
  function setEditing(active){
   editing=active;
   visibilityPanel.hidden=!active;
   grid.classList.toggle('editing',active);
+  if(!active)grid.style.removeProperty('min-height');
   for(const widget of grid.children)widget.lastElementChild.inert=active;
   edit.textContent=active?'Готово':'Настроить виджеты';
   edit.setAttribute('aria-pressed',String(active));
+  positionWidgets();
  }
- const wideLayout=matchMedia('(min-width: 1000px)');
- const canMove=widget=>!widget.hidden&&(!wideLayout.matches||widget.dataset.widget!=='tasks');
- const motion=new WeakMap();
- const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
- function animateWidget(widget,delta){
-  motion.get(widget)?.cancel();
-  if(!delta||reducedMotion.matches)return;
-  motion.set(widget,widget.animate([{transform:`translateY(${delta}px)`},{transform:'translateY(0)'}],{duration:260,easing:'cubic-bezier(.2,.85,.25,1)'}));
- }
- function moveWidget(item,neighbor,after){
-  const before=new Map([...grid.children].map(widget=>[widget,widget.getBoundingClientRect().top]));
-  grid.insertBefore(item,after?neighbor.nextElementSibling:neighbor);
-  for(const widget of grid.children){
-   if(widget.classList.contains('dragging'))continue;
-   motion.get(widget)?.cancel();
-   animateWidget(widget,before.get(widget)-widget.getBoundingClientRect().top);
+ wideLayout.addEventListener('change',()=>keepWidgetScroll(()=>positionWidgets()));
+ function placeWidget(item,col,row){
+  const before=new Map([...placed.keys()].map(widget=>[widget,widget.getBoundingClientRect()]));
+  keepWidgetScroll(()=>positionWidgets({item,col,row}));
+  savePositions();
+  if(reducedMotion.matches)return;
+  for(const [widget,rect] of before){
+   if(widget===item)continue;
+   const current=widget.getBoundingClientRect();
+   const x=rect.left-current.left,y=rect.top-current.top;
+   if(x||y)widget.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:220,easing:'ease-out'});
   }
-  try{localStorage.setItem('den-widget-order',JSON.stringify([...grid.children].map(widget=>widget.dataset.widget)))}catch{}
  }
- for(const [key,label,selector] of definitions){
+ function cellAt(x,y,item){
+  const bounds=grid.getBoundingClientRect(),style=getComputedStyle(grid);
+  const horizontalGap=parseFloat(style.columnGap)||0,verticalGap=parseFloat(style.rowGap)||0;
+  const columns=style.gridTemplateColumns.split(' ').map(parseFloat);
+  const lead=wideLayout.matches?(columns[0]??0)+horizontalGap:0;
+  const col=x-bounds.left-lead>(columns.at(-2)??0)+horizontalGap/2?1:0;
+  let remaining=y-bounds.top,row=0;
+  const heights=style.gridTemplateRows.split(' ').map(parseFloat);
+  while(row<heights.length-1&&remaining>heights[row]+verticalGap/2){
+   remaining-=heights[row]+verticalGap;
+   row++;
+  }
+  return {col:Math.min(col,2-sizeOf(item)[0]),row};
+ }
+ for(const [key,label,selector,icon='◇'] of definitions){
   const item=document.createElement('section');
   item.className='day-widget';
   item.dataset.widget=key;
+  item.classList.toggle('widget-compact',compactWidgets.has(key));
   item.setAttribute('aria-label',label);
   const controls=document.createElement('div');
   controls.className='widget-controls';
+  const size=document.createElement('button');
+  size.type='button';
+  size.className='widget-size';
+  function updateSize(compact=compactWidgets.has(key),vertical=tall.has(key)){
+   item.classList.toggle('widget-compact',compact);
+   item.classList.toggle('widget-tall',compact&&vertical);
+   size.setAttribute('aria-label','Изменить размер виджета: '+label);
+   size.title='Потяни в сторону для ширины или вверх и вниз для высоты';
+  }
+  updateSize();
+  function commitSize(compact,vertical=false,scrollTop=document.scrollingElement.scrollTop){
+   if(compact)compactWidgets.add(key);
+   else compactWidgets.delete(key);
+   if(compact&&vertical)tall.add(key);
+   else tall.delete(key);
+   const current=placed.get(item);
+   finishWidgetGesture(()=>{
+    updateSize();
+    positionWidgets(current?{item,col:Math.min(current.col,2-sizeOf(item)[0]),row:current.row}:undefined);
+   },scrollTop);
+   savePositions();
+   try{
+    localStorage.setItem('den-compact-widgets',JSON.stringify([...compactWidgets]));
+    localStorage.setItem('den-tall-widgets',JSON.stringify([...tall]));
+   }catch{}
+  }
+  size.onkeydown=event=>{
+   if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(event.key))return;
+   event.preventDefault();
+   commitSize(event.key!=='ArrowRight',event.key==='ArrowDown');
+  };
+  size.onclick=event=>{
+   if(event.detail===0)commitSize(!compactWidgets.has(key));
+  };
+  size.onpointerdown=event=>{
+   if(!editing||!event.isPrimary||event.button!==0)return;
+   event.preventDefault();
+   event.stopPropagation();
+   const startX=event.clientX,startY=event.clientY,id=event.pointerId;
+   const scrollStart=document.scrollingElement.scrollTop;
+   size.setPointerCapture(id);
+   item.classList.add('widget-resizing');
+   function finish(end){
+    if(end.pointerId!==id)return;
+    size.removeEventListener('pointerup',finish);
+    size.removeEventListener('lostpointercapture',finish);
+    item.classList.remove('widget-resizing');
+    if(end.type!=='pointerup')return;
+    const dx=end.clientX-startX,dy=end.clientY-startY;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+    if(Math.abs(dy)>Math.abs(dx))commitSize(true,dy>0,scrollStart);
+    else commitSize(dx<0,false,scrollStart);
+   }
+   size.addEventListener('pointerup',finish);
+   size.addEventListener('lostpointercapture',finish);
+  };
   const handle=document.createElement('button');
   handle.type='button';
   handle.className='widget-grip';
   handle.textContent=label;
-  handle.setAttribute('aria-label','Переместить: '+label+' (стрелки вверх и вниз с клавиатуры)');
+  handle.setAttribute('aria-label','Переместить: '+label+' (стрелки с клавиатуры)');
   handle.onkeydown=event=>{
-   if(!canMove(item)||(event.key!=='ArrowUp'&&event.key!=='ArrowDown'))return;
+   const steps={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+   const step=steps[event.key],position=placed.get(item);
+   if(!step||!position)return;
    event.preventDefault();
-   const down=event.key==='ArrowDown';
-   let neighbor=down?item.nextElementSibling:item.previousElementSibling;
-   while(neighbor&&!canMove(neighbor))neighbor=down?neighbor.nextElementSibling:neighbor.previousElementSibling;
-   if(neighbor){moveWidget(item,neighbor,down);handle.focus()}
+   const col=Math.max(0,Math.min(2-position.cols,position.col+step[0]));
+   const row=Math.max(0,Math.min(100,position.row+step[1]));
+   if(col!==position.col||row!==position.row)placeWidget(item,col,row);
   };
   item.onpointerdown=event=>{
-   if(!editing||!canMove(item)||!event.isPrimary||event.button!==0)return;
+   if(!editing||!canMove(item)||!event.isPrimary||event.button!==0||size.contains(event.target))return;
    event.preventDefault();
-   motion.get(item)?.cancel();
-   const gripOffset=event.clientY-item.getBoundingClientRect().top;
-   document.body.classList.add('widget-dragging');
-   item.classList.add('dragging');
-   const id=event.pointerId;
-   let y=event.clientY,frame,offset=0;
-   function advance(){
-    const edge=70;
-    if(y<edge)window.scrollBy(0,-9);
-    else if(y>window.innerHeight-edge)window.scrollBy(0,9);
-    const position=y-grid.getBoundingClientRect().top;
-    const other=[...grid.children].find(widget=>widget!==item&&canMove(widget)&&position>=widget.offsetTop&&position<=widget.offsetTop+widget.offsetHeight);
-    if(other){
-     const down=!!(item.compareDocumentPosition(other)&Node.DOCUMENT_POSITION_FOLLOWING);
-     const center=other.offsetTop+other.offsetHeight/2;
-     if(down?position>center:position<center)moveWidget(item,other,down);
+   const rect=item.getBoundingClientRect(),id=event.pointerId;
+   const startX=event.clientX,startY=event.clientY;
+   const page=document.scrollingElement,scrollStart=page.scrollTop;
+   const gripX=startX-rect.left,gripY=startY-rect.top;
+   let moved=false;
+   item.setPointerCapture(id);
+   function update(move){
+    if(move.pointerId!==id)return;
+    if(!moved){
+     if(Math.hypot(move.clientX-startX,move.clientY-startY)<=5)return;
+     moved=true;
+     grid.style.minHeight=grid.offsetHeight+'px';
+     item.classList.add('dragging');
+     document.body.classList.add('widget-dragging');
     }
-    offset=position-item.offsetTop-gripOffset;
-    item.style.transform=`translateY(${offset}px)`;
-    frame=requestAnimationFrame(advance);
+    if(page.scrollTop!==scrollStart)page.scrollTop=scrollStart;
+    const bounds=grid.getBoundingClientRect();
+    item.style.transform=`translate(${move.clientX-bounds.left-item.offsetLeft-gripX}px, ${move.clientY-bounds.top-item.offsetTop-gripY}px)`;
    }
-   function update(event){if(event.pointerId===id)y=event.clientY}
-   function end(event){
-    if(event.pointerId!==id)return;
-    cancelAnimationFrame(frame);
-    item.style.removeProperty('transform');
-    item.classList.remove('dragging');
-    animateWidget(item,offset);
-    document.body.classList.remove('widget-dragging');
-    window.removeEventListener('pointermove',update);
-    window.removeEventListener('pointerup',end);
-    window.removeEventListener('pointercancel',end);
+   function finish(end){
+    if(end.pointerId!==id)return;
+    item.removeEventListener('pointermove',update);
+    item.removeEventListener('pointerup',finish);
+    item.removeEventListener('lostpointercapture',finish);
+    const settle=()=>{
+     item.style.removeProperty('transform');
+     item.classList.remove('dragging');
+     document.body.classList.remove('widget-dragging');
+     if(moved&&end.type==='pointerup'){
+      const columnWidth=grid.clientWidth/(wideLayout.matches?4:2);
+      const {col,row}=cellAt(end.clientX-gripX+Math.min(columnWidth/2,item.offsetWidth/2),
+                             end.clientY-gripY+Math.min(50,item.offsetHeight/2),item);
+      placeWidget(item,col,row);
+     }
+    };
+    if(moved)finishWidgetGesture(settle,scrollStart);
+    else settle();
    }
-   window.addEventListener('pointermove',update);
-   window.addEventListener('pointerup',end);
-   window.addEventListener('pointercancel',end);
-   frame=requestAnimationFrame(advance);
+   item.addEventListener('pointermove',update);
+   item.addEventListener('pointerup',finish);
+   item.addEventListener('lostpointercapture',finish);
   };
   controls.append(handle);
-  item.append(controls,screen.querySelector(selector));
+  item.append(controls);
+  if(resizableWidgets.has(key))item.append(size);
+  item.append(screen.querySelector(selector));
   modules.set(key,item);
   if(key!=='tasks'){
-   const choice=document.createElement('label');
-   const toggle=document.createElement('input');
-   toggle.type='checkbox';
-   toggle.checked=visibleWidgets.has(key);
-   toggle.onchange=()=>{
-    if(toggle.checked)visibleWidgets.add(key);
-    else visibleWidgets.delete(key);
-    updateVisibility();
+   const choice=document.createElement('button');
+   choice.type='button';
+   choice.className='widget-choice';
+   const symbol=document.createElement('span');
+   symbol.className='widget-choice-icon';
+   symbol.setAttribute('aria-hidden','true');
+   symbol.textContent=icon;
+   const name=document.createElement('span');
+   name.textContent=label;
+   const indicator=document.createElement('span');
+   indicator.className='widget-choice-state';
+   indicator.setAttribute('aria-hidden','true');
+   function paintChoice(){
+    const enabled=visibleWidgets.has(key);
+    choice.setAttribute('aria-pressed',String(enabled));
+    indicator.textContent=enabled?'✓':'+';
+   }
+   paintChoice();
+   let pointerScrollTop;
+   choice.onpointerdown=()=>{pointerScrollTop=document.scrollingElement.scrollTop};
+   choice.onpointercancel=()=>{pointerScrollTop=undefined};
+   choice.onmousedown=event=>{
+    if(event.button!==0)return;
+    event.preventDefault();
+    choice.focus({preventScroll:true});
+   };
+   choice.onclick=event=>{
+    if(visibleWidgets.has(key))visibleWidgets.delete(key);
+    else visibleWidgets.add(key);
+    paintChoice();
+    keepWidgetScroll(updateVisibility,event.detail?pointerScrollTop:undefined);
+    pointerScrollTop=undefined;
     try{localStorage.setItem('den-visible-widgets',JSON.stringify([...visibleWidgets]))}catch{}
    };
-   choice.append(toggle,label);
+   choice.append(symbol,name,indicator);
    visibilityPanel.append(choice);
   }
  }
  screen.querySelector('.content-grid').remove();
+ screen.querySelector('.stats').remove();
+ screen.querySelector('.analytics').remove();
  let saved=[];
  try{
   const value=JSON.parse(localStorage.getItem('den-widget-order'));
   if(Array.isArray(value))saved=value;
  }catch{}
- for(const key of new Set([...saved,...modules.keys()])){
+ for(const key of new Set([...expandWidgetGroups(saved),...modules.keys()])){
   if(modules.has(key))grid.append(modules.get(key));
  }
  screen.append(toolbar,visibilityPanel,grid);
@@ -2047,7 +3453,7 @@ applyAppIcon();
  const rememberedAccount='den-server-account';
  const offline=()=>globalThis.navigator?.onLine===false;
  function offlineStatus(){status('Без интернета','Правки сохраняются здесь до подключения к сети')}
- const empty=()=>({tasks:[],recurring:[],focus:'',notes:''});
+ const empty=()=>({tasks:[],recurring:[],meals:[],focus:'',notes:''});
  const read=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
  let offlineAccount=read(rememberedAccount);
  function status(text,caption){
@@ -2114,7 +3520,8 @@ applyAppIcon();
      const {journal:latest}=await client('/journal');
      if(epoch!==sessionEpoch)return;
      if(!latest||!base){markConflict();return}
-     const merged=window.denSync.mergeJournal(base,journal.snapshot(),latest.data);
+     const withMeals=data=>({meals:[],...data});
+     const merged=window.denSync.mergeJournal(withMeals(base),journal.snapshot(),withMeals(latest.data));
      if(merged.conflicts.length){markConflict();return}
      revision=latest.revision;base=structuredClone(latest.data);generation++;
      journal.reconcile(merged.data);meta();continue;
@@ -2125,7 +3532,16 @@ applyAppIcon();
    status('Ожидаем синхронизацию','Много изменений одновременно — повторим через несколько секунд');
   }catch(error){if(epoch===sessionEpoch)saveError(error)}finally{busy=false;if(pending&&!conflict)timer=setTimeout(flush,4000)}
  }
- window.denCloud={schedule(){if(!user)return;generation++;pending=true;try{meta()}catch{}status('Сохранено на устройстве','Отправляем изменения в аккаунт');clearTimeout(timer);timer=setTimeout(flush,700)}};
+ window.denCloud={async nightlySummary(enabled){
+  if(!sessionToken)throw Object.assign(new Error('Sign-in required'),{code:'session_required'});
+  return enabled===undefined?api('/nightly-summary'):api('/nightly-summary','PUT',{enabled});
+ },async chat(messages,context){
+  if(!sessionToken)throw Object.assign(new Error('Sign-in required'),{code:'session_required'});
+  return api('/chat','POST',{messages,context},30000);
+ },async estimateMeal(description){
+  if(!sessionToken)throw Object.assign(new Error('Sign-in required'),{code:'session_required'});
+  return api('/food/estimate','POST',{description});
+ },schedule(){if(!user)return;generation++;pending=true;try{meta()}catch{}status('Сохранено на устройстве','Отправляем изменения в аккаунт');clearTimeout(timer);timer=setTimeout(flush,700)}};
  async function activate(next){
   if(next?.id===user?.id){user=next;accountUI();return}
   sessionEpoch++;const epoch=sessionEpoch;clearTimeout(timer);generation++;pending=false;conflict=false;revision=0;base=null;lastError='';initializing=true;
@@ -2144,22 +3560,22 @@ applyAppIcon();
    if(!conflict)status('Аккаунт подключён',pending?'Сохраняем записи':'Записи доступны на всех устройствах');
   }catch(error){if(epoch===sessionEpoch)saveError(error)}finally{if(epoch===sessionEpoch){initializing=false;if(pending&&!conflict)flush()}}
  }
- async function requestWithTimeout(url,options={}){
+ async function requestWithTimeout(url,options={},timeoutMs=15000){
  const controller=new AbortController(),abort=()=>controller.abort();
  if(options.signal?.aborted)abort();else options.signal?.addEventListener('abort',abort,{once:true});
- const timeout=setTimeout(abort,15000);
+ const timeout=setTimeout(abort,timeoutMs);
  try{return await fetch(url,{...options,signal:controller.signal})}finally{clearTimeout(timeout);options.signal?.removeEventListener('abort',abort)}
  }
  function clearSession(){
   if(localStorage.getItem(tokenKey)===sessionToken)localStorage.removeItem(tokenKey);
   sessionToken=null;
  }
- async function api(path,method='GET',body){
+ async function api(path,method='GET',body,timeoutMs){
   const headers={};
   if(sessionToken)headers.Authorization='Bearer '+sessionToken;
   if(body!==undefined)headers['Content-Type']='application/json';
   const response=await requestWithTimeout(config.apiUrl.replace(/\/$/,'')+path,
-   {method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+   {method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'},timeoutMs);
   const result=await response.json();
   if(!response.ok)throw Object.assign(new Error(result.code),{code:result.code,status:response.status});
   return result;
