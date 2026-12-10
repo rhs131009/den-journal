@@ -1034,6 +1034,81 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
   vertical-align: middle;
 }
 .catalog-nav-icon > i { border-radius: .11em; background: currentColor; }
+
+.gym-card > summary > span { overflow-wrap: anywhere; }
+.gym-progress { display: block; margin-top: 5px; color: var(--muted); font-weight: 500; }
+.gym-progress:empty { display: none; }
+.gym-exercise-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.gym-exercise-heading h3 { margin: 0; min-width: 0; }
+.gym-exercise .gym-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.gym-done input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--app-accent); }
+.gym-exercise-done .gym-done { border-color: var(--app-accent); background: color-mix(in srgb,var(--app-accent) 12%,transparent); }
+.gym-exercise-done h3 { color: var(--muted); }
+.gym-exercise > button[type="submit"] { min-height: 44px; margin-top: 12px; }
+.gym-fields .number-stepper button { margin: 0; }
+
+@media (max-width: 480px) {
+  .gym-card { padding: 14px; }
+  .gym-card > summary { line-height: 1.4; }
+  .gym-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .gym-fields > label:first-child { grid-column: 1 / -1; }
+  .gym-fields input[type="number"] { box-sizing: border-box; max-width: 100%; padding-inline: 8px; }
+  .gym-fields .number-stepper { grid-template-columns: minmax(0,1fr) 32px; }
+  .gym-exercise > button[type="submit"] { width: 100%; justify-content: center; }
+}
+
+.toast:not(.show) {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .sidebar {
+    height: auto;
+    padding: 5px;
+  }
+  .sidebar nav {
+    width: 100%;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .sidebar nav .nav {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 56px;
+    margin: 0;
+    padding: 4px 1px;
+    border-radius: 16px;
+    font-size: 19px;
+    line-height: 1;
+  }
+  .sidebar nav .nav > span {
+    display: grid;
+    place-items: center;
+    min-height: 2.3em;
+    max-width: 100%;
+    font-size: clamp(8px,2.4vw,10px);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .sidebar nav .nav > b { display: none; }
+  .sidebar nav .nav:focus-visible { outline-offset: -2px; }
+  .toast { bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 21; }
+}
 </style></head>
 <body><aside class="sidebar"><a class="brand" href="#" aria-label="День — личный ежедневник"><img class="brand-mascot" src="denman-transparent.png" alt="Деньмен — утка в маске с ежедневником"><span class="brand-word">день</span></a><button class="workspace account-workspace" id="account-sidebar" type="button"><div class="avatar" id="account-avatar">Д</div><div><span id="account-name">Личное пространство</span><small id="account-caption">Гостевой режим</small></div></button><div class="nav-label">ЕЖЕДНЕВНИК</div><nav><button class="nav active" data-view="today">◷ <span>Мой день</span></button><button class="nav" data-view="gym" type="button">◇ <span>Зал</span></button><button class="nav" data-view="food" type="button">♧ <span>Еда</span></button><button class="nav" data-view="all">☷ <span>Все задачи</span></button><button class="nav" data-view="todo">☑ <span>Список дел</span><b id="all-count"></b></button><button class="nav" data-view="settings" type="button"><i class="catalog-nav-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></i><span>Каталог</span></button></nav><div class="sidebar-note mascot-note"><button type="button" class="mascot-sticker" id="mascot-button" aria-label="Деньмен машет крылом"><span class="mascot-sprite" aria-hidden="true"></span></button><p>Меняй свою жизнь шаг за шагом.</p></div><div class="local-info"><i></i> <span id="sync-status" role="status">Гостевой режим</span><small id="sync-caption">Данные хранятся в этом браузере</small></div></aside>
 <main><header><div class="breadcrumb"><img class="mobile-mascot" src="denman-transparent.png" alt="Деньмен"></div><div class="header-actions"><button id="sync-quick" class="sync-strip" type="button" aria-label="Аккаунт и синхронизация"><span class="sync-strip-dot"></span><span><b id="sync-quick-title">Гостевой режим</b><small id="sync-quick-caption">Войди, чтобы сохранять записи на всех устройствах</small></span><span id="sync-quick-action">Войти ↗</span></button><button id="account-open" class="theme-toggle" type="button"><span aria-hidden="true">◎</span><span class="theme-toggle-label" id="account-button-label">Войти</span></button><span class="today-date" id="today-date"></span></div></header><div id="journal-screen" data-view="today"><section class="intro"><button class="primary" id="add-top">＋ Новая задача</button></section>
@@ -2003,6 +2078,22 @@ function exerciseWeightHint(previous,isPastWorkout){
  }
  return hint;
 }
+function markWorkoutExercise(workout,exerciseId,checked){
+ if(!canMarkCompletion(workout.date))return null;
+ const target=workout.seriesId?recurring.find(item=>item.id===workout.seriesId):tasks.find(item=>item.id===workout.id);
+ if(target?.kind!=='workout'||!target.exercises?.some(item=>item.id===exerciseId))return null;
+ target.exerciseCompletion??={};
+ const marks=workout.seriesId?(target.exerciseCompletion[workout.date]??={}):target.exerciseCompletion;
+ if(checked)marks[exerciseId]=true;
+ else delete marks[exerciseId];
+ const progress=workoutProgress({...workout,exercises:target.exercises,exerciseCompletion:marks});
+ if(workout.seriesId)(target.completed??={})[workout.date]=progress.done===progress.total;
+ else target.done=progress.done===progress.total;
+ workout.exerciseCompletion=marks;
+ workout.done=progress.done===progress.total;
+ save();
+ return progress;
+}
 function renderDetails(){
  const task=detailTask();if(!task){$('#detail-dialog').close();return}
  $('#detail-title').textContent=task.title;$('#detail-date').textContent=(task.date?labelDate(task.date):'Без даты')+(task.seriesId?' · ↻ '+seriesLabel(recurring.find(r=>r.id===task.seriesId)):'');
@@ -2021,19 +2112,8 @@ function renderDetails(){
    check.disabled=!canMarkCompletion(task.date);
    check.checked=!!task.exerciseCompletion?.[exercise.id];
    check.onchange=()=>{
-    if(!canMarkCompletion(task.date)){check.checked=!check.checked;return}
-    const target=task.seriesId?recurring.find(r=>r.id===task.seriesId):tasks.find(t=>t.id===task.id);
-    if(!target)return;
-    target.exerciseCompletion??={};
-    const marks=task.seriesId?(target.exerciseCompletion[task.date]??={}):target.exerciseCompletion;
-    if(check.checked)marks[exercise.id]=true;
-    else delete marks[exercise.id];
-    const current={...task,exerciseCompletion:marks};
-    const {done,total}=workoutProgress(current);
-    if(task.seriesId)target.completed[task.date]=done===total;
-    else target.done=done===total;
-    save();
-    updateWorkoutProgress(current);
+    if(!markWorkoutExercise(task,exercise.id,check.checked)){check.checked=!check.checked;return}
+    updateWorkoutProgress(task);
     render();
    };
    label.append(check,exercise.details?exercise.name+' · '+exercise.details:exercise.name);
@@ -2195,8 +2275,25 @@ function renderGym(){
   card.dataset.workoutId=workout.id;
   card.open=expanded.has(workout.id);
   const title=document.createElement('summary');
-  title.textContent=`${workout.title} · ${labelDate(workout.date)}${workout.done?' · ✓':''}`;
+  const heading=document.createElement('span');
+  const progress=document.createElement('small');
+  progress.className='gym-progress';
+  progress.setAttribute('role','status');
+  heading.textContent=`${workout.title} · ${labelDate(workout.date)}`;
+  function updateGymProgress(){
+   const {done,total,percent}=workoutProgress(workout);
+   progress.textContent=total?`${done} из ${total} · ${percent}%`:(workout.done?'Выполнено':'');
+  }
+  title.append(heading,progress);
   card.append(title);
+  updateGymProgress();
+  const exerciseForms=[];
+  function sortGymExercises(){
+   const sorted=[...exerciseForms].sort((a,b)=>Number(a.check.checked)-Number(b.check.checked));
+   for(const [index,{form}] of sorted.entries()){
+    if(card.children[index+1]!==form)card.insertBefore(form,card.children[index+1]??null);
+   }
+  }
   for(const exercise of orderedExercises(workout)){
    const current=workout.exerciseLog?.[exercise.id];
    const previous=previousExercise(workouts,workout,exercise);
@@ -2204,7 +2301,29 @@ function renderGym(){
    form.className='gym-exercise';
    const name=document.createElement('h3');
    name.textContent=exercise.name;
-   form.append(name,exerciseWeightHint(previous,isPast(workout.date)));
+   const header=document.createElement('div');
+   header.className='gym-exercise-heading';
+   const doneLabel=document.createElement('label');
+   doneLabel.className='gym-done';
+   const check=document.createElement('input');
+   check.type='checkbox';
+   check.checked=!!workout.exerciseCompletion?.[exercise.id];
+   check.disabled=!canMarkCompletion(workout.date);
+   check.setAttribute('aria-label','Сделано: '+exercise.name);
+   doneLabel.append(check,'Сделано');
+   form.classList.toggle('gym-exercise-done',check.checked);
+   check.onchange=()=>{
+    if(!markWorkoutExercise(workout,exercise.id,check.checked)){check.checked=!check.checked;return}
+    const scrollTop=document.scrollingElement.scrollTop;
+    form.classList.toggle('gym-exercise-done',check.checked);
+    sortGymExercises();
+    check.focus({preventScroll:true});
+    document.scrollingElement.scrollTop=scrollTop;
+    updateGymProgress();
+   };
+   exerciseForms.push({form,check});
+   header.append(name,doneLabel);
+   form.append(header,exerciseWeightHint(previous,isPast(workout.date)));
    const fields=document.createElement('div');
    fields.className='gym-fields';
    const inputs={};
@@ -2263,6 +2382,7 @@ function renderGym(){
    }
    card.append(form);
   }
+  sortGymExercises();
   if(!workout.exercises?.length){
    const hint=document.createElement('p');
    hint.textContent='Добавь упражнения в настройках задачи.';
