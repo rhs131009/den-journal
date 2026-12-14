@@ -108,9 +108,7 @@
   content: ''; display: inline-block; width: 7px; height: 7px;
   margin-inline-end: 5px; border-radius: 50%; background: var(--category-color);
 }
-#detail-exercises { list-style: none; padding: 0; }
-#detail-exercises label { display: flex; gap: 10px; align-items: center; min-height: 36px; cursor: pointer; }
-#detail-exercises input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--green); }
+#detail-exercises { list-style: decimal; padding-inline-start: 24px; }
 
 #task-dialog {
   --form-surface: #f4f6f4;
@@ -720,14 +718,6 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
 
 #gym-screen { max-width: 760px; margin-top: 20px; }
 #gym-screen > h1 { margin: 0 0 16px; }
-.gym-switch { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
-.gym-switch .theme-toggle { min-height:44px; }
-.gym-switch [aria-pressed="true"] { border-color:var(--app-accent); font-weight:650; }
-.gym-schedule { list-style:none; margin:0; padding:0; }
-.gym-schedule > li { padding:12px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
-.gym-schedule > li:first-child { border-top:0; padding-top:0; }
-.gym-schedule time { display:block; margin-bottom:4px; color:var(--muted); font-size:.86em; }
-.gym-schedule ul { margin:6px 0 0; padding-inline-start:18px; }
 .gym-planned-details { margin:4px 0 8px; color:var(--muted); }
 .gym-set-buttons { display:grid; grid-template-columns:repeat(auto-fit,minmax(54px,1fr)); gap:8px; margin:10px 0; }
 .gym-set-buttons button { min-height:46px; padding:6px; border:1px solid var(--line); border-radius:12px; background:transparent; color:var(--ink); font-size:15px; font-weight:650; cursor:pointer; }
@@ -820,7 +810,6 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
   color: var(--muted);
   line-height: 1.5;
 }
-#detail-exercises .exercise-weight-hint { margin-inline-start: 28px; }
 .chat-personal { margin-bottom: 12px; }
 .chat-personal summary { cursor: pointer; color: var(--muted); }
 .chat-personal input { margin-top: 5px; }
@@ -1234,10 +1223,6 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
 </section>
 </section><section id="todo-screen" hidden><section class="tasks-panel settings-card"><h1>Список дел</h1><form id="todo-form"><label>Новое дело<input id="todo-title" required maxlength="160" placeholder="Например, купить блокнот"></label><button class="primary" type="submit" id="todo-submit">Добавить</button></form><div id="todo-list"></div></section></section><section id="gym-screen" hidden>
   <h1>Зал</h1>
-  <div class="gym-switch" role="group" aria-label="Раздел зала">
-    <button class="theme-toggle" type="button" id="gym-next" aria-pressed="true" aria-controls="gym-list">Ближайшая</button>
-    <button class="theme-toggle" type="button" id="gym-schedule" aria-pressed="false" aria-controls="gym-list">Расписание</button>
-  </div>
   <div id="gym-list"></div>
 </section>
 <section id="food-screen" hidden>
@@ -1263,7 +1248,7 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
   </section>
 </section>
 </main>
-<dialog id="task-dialog"><form id="task-form"><div class="section-heading"><h2 id="dialog-title">Новая задача</h2><button type="button" class="icon-button" id="close-dialog" aria-label="Закрыть">×</button></div><label>Что нужно сделать?<input id="task-title" required maxlength="160" placeholder="Название задачи"></label><div class="form-grid"><div class="picker-field"><span id="task-date-label">Дата</span><input type="hidden" id="task-date"><button type="button" class="picker-control" id="task-date-open" aria-expanded="false" aria-controls="task-calendar" aria-labelledby="task-date-label task-date-open"></button></div><label>Приоритет<select id="task-priority"><option value="neutral">Нейтрально</option><option value="normal">Обычный</option><option value="high">Высокий</option><option value="low">Низкий</option></select></label></div><section id="task-calendar" class="picker-panel" aria-label="Выбор даты" hidden><div class="calendar-controls"><button type="button" id="task-month-prev" aria-label="Предыдущий месяц">‹</button><strong id="task-month-title" aria-live="polite"></strong><button type="button" id="task-month-next" aria-label="Следующий месяц">›</button></div><div class="picker-days" id="task-month-days"></div><button class="picker-control" type="button" id="task-date-today">Сегодня</button></section><div class="form-grid task-optional"><label>Время (необязательно)<input id="task-time" type="time"></label></div><label>Категория (необязательно)<input id="task-category" list="task-category-list" maxlength="40" placeholder="Например, Зал"><datalist id="task-category-list"></datalist></label><details class="category-colors" id="category-colors"><summary class="picker-control"><span class="category-color-preview" aria-hidden="true"></span> Цвет категории</summary><div class="category-color-options" role="group" aria-label="Готовые цвета"><button type="button" data-color="#a2b885" aria-label="Зелёный"></button><button type="button" data-color="#9faec5" aria-label="Синий"></button><button type="button" data-color="#baa5c7" aria-label="Сиреневый"></button><button type="button" data-color="#d5bb94" aria-label="Песочный"></button><button type="button" data-color="#d58c92" aria-label="Розовый"></button><button type="button" data-color="#95a0a6" aria-label="Серый"></button></div><input id="task-category-color" type="hidden" value="#a2b885"><details class="custom-palette"><summary>Свой цвет</summary><div class="palette-square" tabindex="0" aria-label="Насыщенность и яркость: используй стрелки"><span class="palette-cursor" aria-hidden="true"></span></div><div class="palette-hue-track"><input class="palette-hue" type="range" min="0" max="359" aria-label="Цветовой тон"></div><label class="palette-hex"><span class="palette-sample" aria-hidden="true"></span>HEX<input type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Код цвета HEX"></label></details></details><label>Тип задачи<select id="task-kind"><option value="task">Обычная задача</option><option value="workout">Тренировка</option></select></label><fieldset id="workout-fields" class="workout-fields" hidden disabled><legend>Упражнения</legend><div id="exercise-draft"></div><button type="button" class="mini-note-settings" id="add-exercise">＋ Добавить упражнение</button><details class="exercise-import"><summary>Вставить список</summary><label>Одно упражнение на строку<textarea id="exercise-import-text" rows="4" placeholder="Приседания · 3 × 12&#10;Планка · 30 сек"></textarea></label><button type="button" class="mini-note-settings" id="exercise-import-add">Добавить из списка</button></details></fieldset><label>Заметки / программа<textarea id="task-notes" rows="3" maxlength="6000" placeholder="Например: день ног. Отдых между подходами — 2 минуты."></textarea></label><label>Повторение<select id="task-repeat"><option value="none">Не повторять</option><option value="weekday">В этот день каждую неделю</option><option value="daily">Каждый день</option><option value="weekly">Выбрать дни недели</option></select></label><label id="repeat-interval-field" hidden>Интервал в неделях<input id="repeat-interval" type="number" min="1" max="52" step="1" value="1" inputmode="numeric"></label><fieldset id="repeat-days" hidden><legend>В какие дни?</legend><div class="repeat-weekdays"><label><input type="checkbox" value="0"><span>Пн</span></label><label><input type="checkbox" value="1"><span>Вт</span></label><label><input type="checkbox" value="2"><span>Ср</span></label><label><input type="checkbox" value="3"><span>Чт</span></label><label><input type="checkbox" value="4"><span>Пт</span></label><label><input type="checkbox" value="5"><span>Сб</span></label><label><input type="checkbox" value="6"><span>Вс</span></label></div><p>Повторять с выбранной даты без ограничения срока.</p></fieldset><p id="series-hint" class="series-hint" hidden>Редактируется вся серия. Выполнение сохраняется отдельно для каждой даты.</p><div class="task-form-footer"><button class="primary" type="submit">Сохранить</button></div></form></dialog><dialog id="detail-dialog"><div class="section-heading"><h2 id="detail-title"></h2><button class="icon-button" id="detail-close" aria-label="Закрыть подробности">×</button></div><p class="series-hint" id="detail-date"></p><section id="detail-workout" hidden><h3>Упражнения</h3><div id="detail-progress"><span id="detail-progress-text" aria-live="polite"></span><progress id="detail-progress-bar" max="100" value="0" aria-label="Прогресс тренировки"></progress></div><ol id="detail-exercises"></ol></section><label class="mini-note-label" for="detail-note-input">Мои заметки</label><textarea id="detail-note-input" class="mini-note-input" maxlength="12000" placeholder="Напиши программу тренировки, упражнения, подходы или любые пометки…"></textarea><p class="series-hint" id="detail-hint"></p><div class="mini-note-footer"><button type="button" class="mini-note-settings danger-action" id="detail-delete">Удалить задачу</button><button class="mini-note-settings" id="detail-edit">✎ Настройки задачи</button></div></dialog><dialog id="delete-dialog"><h2 id="delete-heading">Удалить задачу?</h2><p class="series-hint" id="delete-description"></p><div class="delete-options"><button id="delete-one">Только на эту дату</button><button id="delete-series">Все предстоящие повторения</button><button id="delete-cancel">Отмена</button></div></dialog><div class="toast" id="toast" role="status"></div><script src="config.js?v=66028fe97e03"></script><script>
+<dialog id="task-dialog"><form id="task-form"><div class="section-heading"><h2 id="dialog-title">Новая задача</h2><button type="button" class="icon-button" id="close-dialog" aria-label="Закрыть">×</button></div><label>Что нужно сделать?<input id="task-title" required maxlength="160" placeholder="Название задачи"></label><div class="form-grid"><div class="picker-field"><span id="task-date-label">Дата</span><input type="hidden" id="task-date"><button type="button" class="picker-control" id="task-date-open" aria-expanded="false" aria-controls="task-calendar" aria-labelledby="task-date-label task-date-open"></button></div><label>Приоритет<select id="task-priority"><option value="neutral">Нейтрально</option><option value="normal">Обычный</option><option value="high">Высокий</option><option value="low">Низкий</option></select></label></div><section id="task-calendar" class="picker-panel" aria-label="Выбор даты" hidden><div class="calendar-controls"><button type="button" id="task-month-prev" aria-label="Предыдущий месяц">‹</button><strong id="task-month-title" aria-live="polite"></strong><button type="button" id="task-month-next" aria-label="Следующий месяц">›</button></div><div class="picker-days" id="task-month-days"></div><button class="picker-control" type="button" id="task-date-today">Сегодня</button></section><div class="form-grid task-optional"><label>Время (необязательно)<input id="task-time" type="time"></label></div><label>Категория (необязательно)<input id="task-category" list="task-category-list" maxlength="40" placeholder="Например, Зал"><datalist id="task-category-list"></datalist></label><details class="category-colors" id="category-colors"><summary class="picker-control"><span class="category-color-preview" aria-hidden="true"></span> Цвет категории</summary><div class="category-color-options" role="group" aria-label="Готовые цвета"><button type="button" data-color="#a2b885" aria-label="Зелёный"></button><button type="button" data-color="#9faec5" aria-label="Синий"></button><button type="button" data-color="#baa5c7" aria-label="Сиреневый"></button><button type="button" data-color="#d5bb94" aria-label="Песочный"></button><button type="button" data-color="#d58c92" aria-label="Розовый"></button><button type="button" data-color="#95a0a6" aria-label="Серый"></button></div><input id="task-category-color" type="hidden" value="#a2b885"><details class="custom-palette"><summary>Свой цвет</summary><div class="palette-square" tabindex="0" aria-label="Насыщенность и яркость: используй стрелки"><span class="palette-cursor" aria-hidden="true"></span></div><div class="palette-hue-track"><input class="palette-hue" type="range" min="0" max="359" aria-label="Цветовой тон"></div><label class="palette-hex"><span class="palette-sample" aria-hidden="true"></span>HEX<input type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Код цвета HEX"></label></details></details><label>Тип задачи<select id="task-kind"><option value="task">Обычная задача</option><option value="workout">Тренировка</option></select></label><fieldset id="workout-fields" class="workout-fields" hidden disabled><legend>Упражнения</legend><div id="exercise-draft"></div><button type="button" class="mini-note-settings" id="add-exercise">＋ Добавить упражнение</button><details class="exercise-import"><summary>Вставить список</summary><label>Одно упражнение на строку<textarea id="exercise-import-text" rows="4" placeholder="Приседания · 3 × 12&#10;Планка · 30 сек"></textarea></label><button type="button" class="mini-note-settings" id="exercise-import-add">Добавить из списка</button></details></fieldset><label>Заметки / программа<textarea id="task-notes" rows="3" maxlength="6000" placeholder="Например: день ног. Отдых между подходами — 2 минуты."></textarea></label><label>Повторение<select id="task-repeat"><option value="none">Не повторять</option><option value="weekday">В этот день каждую неделю</option><option value="daily">Каждый день</option><option value="weekly">Выбрать дни недели</option></select></label><label id="repeat-interval-field" hidden>Интервал в неделях<input id="repeat-interval" type="number" min="1" max="52" step="1" value="1" inputmode="numeric"></label><fieldset id="repeat-days" hidden><legend>В какие дни?</legend><div class="repeat-weekdays"><label><input type="checkbox" value="0"><span>Пн</span></label><label><input type="checkbox" value="1"><span>Вт</span></label><label><input type="checkbox" value="2"><span>Ср</span></label><label><input type="checkbox" value="3"><span>Чт</span></label><label><input type="checkbox" value="4"><span>Пт</span></label><label><input type="checkbox" value="5"><span>Сб</span></label><label><input type="checkbox" value="6"><span>Вс</span></label></div><p>Повторять с выбранной даты без ограничения срока.</p></fieldset><p id="series-hint" class="series-hint" hidden>Редактируется вся серия. Выполнение сохраняется отдельно для каждой даты.</p><div class="task-form-footer"><button class="primary" type="submit">Сохранить</button></div></form></dialog><dialog id="detail-dialog"><div class="section-heading"><h2 id="detail-title"></h2><button class="icon-button" id="detail-close" aria-label="Закрыть подробности">×</button></div><p class="series-hint" id="detail-date"></p><section id="detail-workout" hidden><h3>Упражнения</h3><ol id="detail-exercises"></ol></section><label class="mini-note-label" for="detail-note-input">Мои заметки</label><textarea id="detail-note-input" class="mini-note-input" maxlength="12000" placeholder="Напиши программу тренировки, упражнения, подходы или любые пометки…"></textarea><p class="series-hint" id="detail-hint"></p><div class="mini-note-footer"><button type="button" class="mini-note-settings danger-action" id="detail-delete">Удалить задачу</button><button class="mini-note-settings" id="detail-edit">✎ Настройки задачи</button></div></dialog><dialog id="delete-dialog"><h2 id="delete-heading">Удалить задачу?</h2><p class="series-hint" id="delete-description"></p><div class="delete-options"><button id="delete-one">Только на эту дату</button><button id="delete-series">Все предстоящие повторения</button><button id="delete-cancel">Отмена</button></div></dialog><div class="toast" id="toast" role="status"></div><script src="config.js?v=66028fe97e03"></script><script>
 const $=s=>document.querySelector(s);
 const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let now=new Date(),today=dateKey(now),monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
@@ -1524,7 +1509,7 @@ $('#task-form').onsubmit=e=>{
  e.preventDefault();if(!canChange({date:editingDate??$('#task-date').value})||!canChange({date:$('#task-date').value}))return;const title=$('#task-title').value.trim();if(!title){$('#task-title').setCustomValidity('Напиши название задачи');$('#task-title').reportValidity();return}
  const workout=$('#task-kind').value==='workout';
  if(workout){
-  const unnamed=draftExercises.findIndex(exercise=>!exercise.name.trim()&&exercise.details.trim());
+  const unnamed=draftExercises.findIndex(exercise=>!exercise.name.trim()&&(exercise.details.trim()||exercise.plannedSets));
   if(unnamed!==-1){
    const input=$('#exercise-draft').children[unnamed].querySelector('input');
    input.setCustomValidity('Укажи название упражнения или удали эту строку');
@@ -1572,7 +1557,7 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.da
  });
  if(settings)showCatalog();
  if(food)renderFood();
- if(gym){gymMode='next';renderGym()}
+ if(gym)renderGym();
  if(!settings&&!food&&!gym&&tab!=='todo'){view=tab;$('#journal-screen').dataset.view=tab;render()}
 }
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{
@@ -1821,7 +1806,7 @@ function renderExerciseDraft(){
     if(pasted.length<2)return;
     event.preventDefault();
     const replaceName=input.selectionStart===0&&input.selectionEnd===input.value.length;
-    const replaceRow=replaceName&&!exercise.details?.trim();
+    const replaceRow=replaceName&&!exercise.details?.trim()&&!exercise.plannedSets;
     draftExercises.splice(index,replaceRow?1:0,...pasted);
     renderExerciseDraft();
     draft.children[index].querySelector('input').focus();
@@ -1829,6 +1814,19 @@ function renderExerciseDraft(){
    field.append(input);
    row.append(field);
   }
+  const setsLabel=document.createElement('label');
+  setsLabel.textContent='Подходы';
+  const setsInput=document.createElement('input');
+  setsInput.type='number';setsInput.inputMode='numeric';setsInput.min=1;setsInput.max=30;setsInput.step=1;
+  setsInput.value=exercise.plannedSets??'';
+  const fromText=gymPlannedSetCount({...exercise,plannedSets:undefined});
+  setsInput.placeholder=fromText?String(fromText)+' из нагрузки':'Например, 4';
+  setsInput.oninput=()=>{
+   const value=setsInput.valueAsNumber;
+   if(Number.isInteger(value)&&value>=1&&value<=30)exercise.plannedSets=value;
+   else delete exercise.plannedSets;
+  };
+  setsLabel.append(setsInput);row.append(setsLabel);
   const remove=document.createElement('button');
   remove.type='button';
   remove.className='mini-note-settings';
@@ -1959,7 +1957,7 @@ function orderedExercises(task){return [...(task?.exercises??[])].sort((a,b)=>(a
 function hasExercises(task){return task.kind==='workout'&&!!task.exercises?.length}
 function workoutProgress(task){
  const total=task.exercises?.length??0;
- const done=(task.exercises??[]).filter(exercise=>task.exerciseCompletion?.[exercise.id]).length;
+ const done=(task.exercises??[]).filter(exercise=>gymExerciseDone(task,exercise)).length;
  return {done,total,percent:total?Math.round(done/total*100):0};
 }
 function journalProgress(list){
@@ -1971,12 +1969,6 @@ function journalProgress(list){
  },0);
  return completed/list.length*100;
 }
-function updateWorkoutProgress(task){
- const {done,total,percent}=workoutProgress(task);
- $('#detail-progress').hidden=!total;
- $('#detail-progress-text').textContent=`${done} из ${total} · ${percent}%`;
- $('#detail-progress-bar').value=percent;
-}
 function allTasks(extraDates=[]){
  const dates=new Set([...days,...extraDates]);dates.add(selectedDate);
  recurring.forEach(r=>[...Object.keys(r.completed),...Object.keys(r.subtaskCompletion??{}),...Object.keys(r.exerciseCompletion??{}),...Object.keys(r.exerciseLog??{})].forEach(d=>dates.add(d)));
@@ -1986,8 +1978,8 @@ function allTasks(extraDates=[]){
   const next=new Date(start+'T12:00:00');
   while(!series.endDate||dateKey(next)<=series.endDate){
    const key=dateKey(next);
-   const progress=series.exerciseCompletion?.[key];
-   const done=hasExercises(series)?series.exercises.every(exercise=>progress?.[exercise.id]):series.completed[key];
+   const occurrence={exerciseCompletion:series.exerciseCompletion?.[key],exerciseLog:series.exerciseLog?.[key]};
+   const done=hasExercises(series)?series.exercises.every(exercise=>gymExerciseDone(occurrence,exercise)):series.completed[key];
    if(occursOn(series,key)&&!done){dates.add(key);break}
    if(!series.weekdays.length)break;
    next.setDate(next.getDate()+1);
@@ -2083,66 +2075,18 @@ function previousExercise(workouts, task, exercise){
  }
  return previous;
 }
-function exerciseWeightHint(previous,isPastWorkout){
- const hint=document.createElement('p');
- hint.className='exercise-weight-hint';
- if(!previous){
-  hint.textContent='Прошлый вес: пока нет записи.';
-  return hint;
- }
- const weight=previous.weight.toLocaleString('ru-RU');
- const last=document.createElement('span');
- last.textContent=`Прошлый вес: ${weight} кг · ${labelDate(previous.date)}`;
- hint.append(last);
- if(!isPastWorkout){
-  const next=document.createElement('span');
-  next.textContent=`Ориентир на эту тренировку: ${weight} кг, если прошлый вес был комфортным.`;
-  hint.append(next);
- }
- return hint;
-}
-function markWorkoutExercise(workout,exerciseId,checked){
- if(!canMarkCompletion(workout.date))return null;
- const target=workout.seriesId?recurring.find(item=>item.id===workout.seriesId):tasks.find(item=>item.id===workout.id);
- if(target?.kind!=='workout'||!target.exercises?.some(item=>item.id===exerciseId))return null;
- target.exerciseCompletion??={};
- const marks=workout.seriesId?(target.exerciseCompletion[workout.date]??={}):target.exerciseCompletion;
- // A whole-exercise toggle from My Day supersedes its individual set marks.
- for(const key of Object.keys(marks))if(key.startsWith(gymSetPrefix(exerciseId)))delete marks[key];
- if(checked)marks[exerciseId]=true;
- else delete marks[exerciseId];
- const progress=workoutProgress({...workout,exercises:target.exercises,exerciseCompletion:marks});
- if(workout.seriesId)(target.completed??={})[workout.date]=progress.done===progress.total;
- else target.done=progress.done===progress.total;
- workout.exerciseCompletion=marks;
- workout.done=progress.done===progress.total;
- save();
- return progress;
-}
 function renderDetails(){
  const task=detailTask();if(!task){$('#detail-dialog').close();return}
  $('#detail-title').textContent=task.title;$('#detail-date').textContent=(task.date?labelDate(task.date):'Без даты')+(task.seriesId?' · ↻ '+seriesLabel(recurring.find(r=>r.id===task.seriesId)):'');
 
  $('#detail-workout').hidden=task.kind!=='workout';
- updateWorkoutProgress(task);
  const list=$('#detail-exercises');
  list.replaceChildren();
  if(task.kind==='workout'){
-  const workouts=allTasks();
   for(const exercise of orderedExercises(task)){
    const entry=document.createElement('li');
-   const label=document.createElement('label');
-   const check=document.createElement('input');
-   check.type='checkbox';
-   check.disabled=!canMarkCompletion(task.date);
-   check.checked=!!task.exerciseCompletion?.[exercise.id];
-   check.onchange=()=>{
-    if(!markWorkoutExercise(task,exercise.id,check.checked)){check.checked=!check.checked;return}
-    updateWorkoutProgress(task);
-    render();
-   };
-   label.append(check,exercise.details?exercise.name+' · '+exercise.details:exercise.name);
-   entry.append(label,exerciseWeightHint(previousExercise(workouts,task,exercise),isPast(task.date)));
+   const prescription=gymExercisePrescription(task,exercise);
+   entry.textContent=exercise.name+(prescription?' · '+prescription:'');
    list.append(entry);
   }
   if(!list.childElementCount){
@@ -2155,7 +2099,7 @@ function renderDetails(){
  $('#detail-note-input').readOnly=isPast(task.date);
  $('#detail-edit').hidden=isPast(task.date);
  $('#detail-delete').hidden=isPast(task.date);
- $('#detail-hint').textContent=isPast(task.date)?(canMarkCompletion(task.date)?'Сегодня ещё можно отметить выполнение за вчера.':'Этот день уже прошёл. Только просмотр.'):task.seriesId?'Заметка общая для всех повторений этой задачи.':'Твоё место для программы, идей и деталей.';
+ $('#detail-hint').textContent=isPast(task.date)?'Этот день уже прошёл. Только просмотр.':task.seriesId?'Заметка общая для всех повторений этой задачи.':'Твоё место для программы, идей и деталей.';
 
 }
 function noteText(task){
@@ -2287,10 +2231,11 @@ for(const [id,label] of [['food-quantity','Количество'],['food-calorie
 
 function gymSetPrefix(id){return 'gym-set:'+encodeURIComponent(id)+':'}
 function gymSetKey(id,n){return gymSetPrefix(id)+n}
+function gymSetsMatch(text){return String(text??'').match(/(?:^|[^\d])([1-9]\d?)\s*(?:[×xх*]\s*\d|по\s*\d|подход)/iu)}
 function gymPlannedSetCount(exercise){
- const pattern=/(?:^|[^\d])([1-9]\d?)\s*(?:[×xх*]\s*\d|подход)/iu;
+ if(Number.isInteger(exercise.plannedSets)&&exercise.plannedSets>=1&&exercise.plannedSets<=30)return exercise.plannedSets;
  for(const value of [exercise.details,exercise.name]){
-  const n=Number(String(value??'').match(pattern)?.[1]);
+  const n=Number(gymSetsMatch(value)?.[1]);
   if(n>=1&&n<=30)return n;
  }
  return 0;
@@ -2298,11 +2243,35 @@ function gymPlannedSetCount(exercise){
 function gymSetCount(workout,exercise){
  const entry=workout.exerciseLog?.[exercise.id];
  const logged=entry?.plannedSets??entry?.sets;
- return gymPlannedSetCount(exercise)||(Number.isInteger(logged)&&logged>=1&&logged<=30?logged:3);
+ return gymPlannedSetCount(exercise)||(Number.isInteger(logged)&&logged>=1&&logged<=30?logged:0);
+}
+function gymExercisePrescription(workout,exercise){
+ let details=String(exercise.details??'').trim();
+ const total=gymSetCount(workout,exercise);
+ const match=gymSetsMatch(details);
+ if(!total)return details;
+ if(match){
+  // If an explicit count overrides the text, present the same corrected plan in both views.
+  const at=match.index+match[0].indexOf(match[1]);
+  return details.slice(0,at)+total+details.slice(at+match[1].length);
+ }
+ if(!details&&Number(gymSetsMatch(exercise.name)?.[1])===total)return '';
+ return total+' подх.'+(details?' · '+details:'');
+}
+function gymHasSetMarks(marks,exercise){
+ return Object.keys(marks??{}).some(key=>key.startsWith(gymSetPrefix(exercise.id))&&marks[key]);
+}
+function gymExerciseDone(workout,exercise){
+ const marks=workout.exerciseCompletion;
+ if(!gymHasSetMarks(marks,exercise))return !!marks?.[exercise.id];
+ const total=gymSetCount(workout,exercise);
+ for(let i=1;i<=total;i++)if(!marks[gymSetKey(exercise.id,i)])return false;
+ return total>0;
 }
 function gymSetDone(workout,exercise,n){
  const marks=workout.exerciseCompletion;
- return !!(marks?.[exercise.id]||marks?.[gymSetKey(exercise.id,n)]);
+ return !!(marks?.[gymSetKey(exercise.id,n)]||
+  (marks?.[exercise.id]&&!gymHasSetMarks(marks,exercise)));
 }
 function gymWorkoutTarget(workout){
  return workout.seriesId?recurring.find(item=>item.id===workout.seriesId):tasks.find(item=>item.id===workout.id);
@@ -2327,7 +2296,7 @@ function gymSetToggle(workout,exercise,n,checked){
  const marks=workout.seriesId?(target.exerciseCompletion[workout.date]??={}):target.exerciseCompletion;
  const total=gymSetCount(workout,exercise);
  if(n<1||n>total)return false;
- if(marks[exercise.id]){
+ if(marks[exercise.id]&&!gymHasSetMarks(marks,exercise)){
   for(let i=1;i<=total;i++)marks[gymSetKey(exercise.id,i)]=true;
  }
  if(checked)marks[gymSetKey(exercise.id,n)]=true;
@@ -2343,51 +2312,14 @@ function gymSetToggle(workout,exercise,n,checked){
  return true;
 }
 // Gym is independent of the date currently selected in the main journal.
-let gymMode='next';
-$('#gym-next').onclick=()=>{gymMode='next';renderGym()};
-$('#gym-schedule').onclick=()=>{gymMode='schedule';renderGym()};
 function upcomingGymWorkouts(workouts,current){
  return workouts.filter(task=>task.kind==='workout'&&task.date>=current).sort((a,b)=>
   a.date.localeCompare(b.date)||(a.time||'24:00').localeCompare(b.time||'24:00')||
   (a.dayPosition??Infinity)-(b.dayPosition??Infinity));
 }
-function gymSchedule(panel,workouts,weekEnd){
- const upcoming=workouts.filter(workout=>workout.date<=weekEnd);
- const firstDate=workouts[0]?.date;
- const entries=upcoming.length?upcoming:workouts.filter(workout=>workout.date===firstDate);
- const list=document.createElement('ul');
- list.className='gym-schedule';
- for(const workout of entries){
-  const row=document.createElement('li');
-  const date=document.createElement('time');
-  date.dateTime=workout.date+(workout.time?'T'+workout.time:'');
-  date.textContent=new Date(workout.date+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'})+(workout.time?' · '+workout.time:'');
-  const name=document.createElement('strong');
-  name.textContent=workout.title;
-  row.append(date,name);
-  const exercises=orderedExercises(workout);
-  if(exercises.length){
-   const details=document.createElement('ul');
-   for(const exercise of exercises){
-    const item=document.createElement('li');
-    item.textContent=exercise.name+(exercise.details?' · '+exercise.details:'');
-    details.append(item);
-   }
-   row.append(details);
-  }
-  list.append(row);
- }
- const card=document.createElement('section');
- card.className='tasks-panel settings-card gym-card';
- card.append(list);
- panel.append(card);
-}
 function renderGym(){
  if($('#gym-screen').hidden)return;
  const list=$('#gym-list');
- const isSchedule=gymMode==='schedule';
- $('#gym-next').setAttribute('aria-pressed',String(!isSchedule));
- $('#gym-schedule').setAttribute('aria-pressed',String(isSchedule));
  const now=new Date();
  const todayKey=dateKey(now);
  const week=Array.from({length:7},(_,offset)=>{
@@ -2398,7 +2330,6 @@ function renderGym(){
  const workouts=allTasks(week).filter(task=>task.kind==='workout');
  const upcoming=upcomingGymWorkouts(workouts,todayKey);
  list.replaceChildren();
- if(isSchedule&&upcoming.length){gymSchedule(list,upcoming,week.at(-1));return}
  const next=upcoming.find(workout=>!workout.done);
  const visible=next?[next]:[];
  for(const workout of visible){
@@ -2439,10 +2370,11 @@ function renderGym(){
    const name=document.createElement('h3');
    name.textContent=exercise.name;
    form.append(name);
-   if(exercise.details){
+   const prescription=gymExercisePrescription(workout,exercise);
+   if(prescription){
     const details=document.createElement('p');
     details.className='gym-planned-details';
-    details.textContent=exercise.details;
+    details.textContent=prescription;
     form.append(details);
    }
    const buttons=document.createElement('div');
@@ -2471,31 +2403,15 @@ function renderGym(){
      button.textContent=done?'✓':String(index+1);
     });
    }
-   // Numbered buttons follow the program. If no count was written, allow changing the default.
-   if(editable&&!gymPlannedSetCount(exercise)){
-    const label=document.createElement('label');
-    label.className='gym-weight-row';
-    label.textContent='Всего подходов';
-    const count=document.createElement('input');
-    count.type='number';count.inputMode='numeric';count.min=1;count.max=30;count.step=1;
-    count.value=gymSetCount(workout,exercise);
-    count.onchange=()=>{
-     const before=gymSetCount(workout,exercise),newCount=count.valueAsNumber;
-     if(!count.checkValidity()||!Number.isInteger(newCount)){count.value=before;return}
-     if(!gymUpdateExerciseLog(workout,exercise,{plannedSets:newCount}))return;
-     const marks=workout.exerciseCompletion;
-     // Keep the new total and the whole-exercise completion in sync.
-     if(marks?.[exercise.id]&&newCount>before){
-      for(let i=1;i<=before;i++)marks[gymSetKey(exercise.id,i)]=true;
-      delete marks[exercise.id];
-     }
-     gymSetToggle(workout,exercise,newCount,gymSetDone(workout,exercise,newCount));
-     renderSetButtons();updateGymProgress();
-    };
-    label.append(count);form.append(label);
+   if(gymSetCount(workout,exercise)){
+    form.append(buttons);
+    renderSetButtons();
+   }else{
+    const hint=document.createElement('p');
+    hint.className='gym-planned-details';
+    hint.textContent='Число подходов не задано. Его можно указать в настройках тренировки.';
+    form.append(hint);
    }
-   form.append(buttons);
-   renderSetButtons();
    const label=document.createElement('label');
    label.className='gym-weight-row';
    label.textContent='Рабочий вес, кг';
@@ -2538,7 +2454,7 @@ function renderGym(){
   }
   list.append(card);
  }
- if(!visible.length)list.textContent=isSchedule?'Нет запланированных тренировок.':'Нет ближайших тренировок. Тренировки можно добавить через новую задачу.';
+ if(!visible.length)list.textContent='Нет ближайших тренировок. Тренировки можно добавить через новую задачу.';
 }
 
 function renderFood(){
