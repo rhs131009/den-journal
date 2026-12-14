@@ -2320,7 +2320,7 @@ function gymUpdateExerciseLog(workout,exercise,values){
  return true;
 }
 function gymSetToggle(workout,exercise,n,checked){
- if(workout.date!==dateKey(new Date()))return false;
+ if(!workout.date||workout.date<dateKey(new Date()))return false;
  const target=gymWorkoutTarget(workout);
  if(target?.kind!=='workout'||!target.exercises?.some(item=>item.id===exercise.id))return false;
  target.exerciseCompletion??={};
@@ -2428,7 +2428,7 @@ function renderGym(){
   if(!editable){
    const hint=document.createElement('p');
    hint.className='gym-planned-details';
-   hint.textContent='Подходы и рабочий вес можно записать в день тренировки.';
+   hint.textContent='Рабочий вес можно записать в день тренировки.';
    card.append(hint);
   }
   for(const exercise of orderedExercises(workout)){
@@ -2456,7 +2456,6 @@ function renderGym(){
      for(let i=1;i<=total;i++){
       const button=document.createElement('button');
       button.type='button';
-      button.disabled=!editable;
       button.setAttribute('aria-label',`${exercise.name}: подход ${i} из ${total}`);
       button.onclick=()=>{
        if(!gymSetToggle(workout,exercise,i,!gymSetDone(workout,exercise,i)))return;
