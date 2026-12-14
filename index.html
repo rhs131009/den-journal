@@ -729,6 +729,15 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
 .gym-schedule time { display:block; margin-bottom:4px; color:var(--muted); font-size:.86em; }
 .gym-schedule ul { margin:6px 0 0; padding-inline-start:18px; }
 .gym-planned-details { margin:4px 0 8px; color:var(--muted); }
+.gym-set-buttons { display:grid; grid-template-columns:repeat(auto-fit,minmax(54px,1fr)); gap:8px; margin:10px 0; }
+.gym-set-buttons button { min-height:46px; padding:6px; border:1px solid var(--line); border-radius:12px; background:transparent; color:var(--ink); font-size:15px; font-weight:650; cursor:pointer; }
+.gym-set-buttons button[aria-pressed="true"] { background:var(--app-accent); border-color:var(--app-accent); color:var(--app-accent-ink,#101513); }
+.gym-set-buttons button:disabled { opacity:.62; cursor:default; }
+.gym-weight-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:8px 0; }
+.gym-weight-row input { width:104px; min-height:44px; margin:0; }
+.gym-exercise .gym-set-buttons button { margin:0; }
+.gym-weight-status:empty { display:none; }
+
 
 .gym-card > summary { cursor: pointer; font-weight: 650; overflow-wrap: anywhere; }
 .gym-exercise { padding: 14px 0; border-top: 1px solid var(--line); margin-top: 12px; }
@@ -2098,6 +2107,8 @@ function markWorkoutExercise(workout,exerciseId,checked){
  if(target?.kind!=='workout'||!target.exercises?.some(item=>item.id===exerciseId))return null;
  target.exerciseCompletion??={};
  const marks=workout.seriesId?(target.exerciseCompletion[workout.date]??={}):target.exerciseCompletion;
+ // A whole-exercise toggle from My Day supersedes its individual set marks.
+ for(const key of Object.keys(marks))if(key.startsWith(gymSetPrefix(exerciseId)))delete marks[key];
  if(checked)marks[exerciseId]=true;
  else delete marks[exerciseId];
  const progress=workoutProgress({...workout,exercises:target.exercises,exerciseCompletion:marks});
@@ -2274,8 +2285,62 @@ for(const [id,label] of [['food-quantity','Количество'],['food-calorie
  parent.append(numberStepper(input,label));
 }
 
-function gymVolume(entry){
- return entry.weight*entry.reps*entry.sets;
+function gymSetPrefix(id){return 'gym-set:'+encodeURIComponent(id)+':'}
+function gymSetKey(id,n){return gymSetPrefix(id)+n}
+function gymPlannedSetCount(exercise){
+ const pattern=/(?:^|[^\d])([1-9]\d?)\s*(?:[×xх*]\s*\d|подход)/iu;
+ for(const value of [exercise.details,exercise.name]){
+  const n=Number(String(value??'').match(pattern)?.[1]);
+  if(n>=1&&n<=30)return n;
+ }
+ return 0;
+}
+function gymSetCount(workout,exercise){
+ const entry=workout.exerciseLog?.[exercise.id];
+ const logged=entry?.plannedSets??entry?.sets;
+ return gymPlannedSetCount(exercise)||(Number.isInteger(logged)&&logged>=1&&logged<=30?logged:3);
+}
+function gymSetDone(workout,exercise,n){
+ const marks=workout.exerciseCompletion;
+ return !!(marks?.[exercise.id]||marks?.[gymSetKey(exercise.id,n)]);
+}
+function gymWorkoutTarget(workout){
+ return workout.seriesId?recurring.find(item=>item.id===workout.seriesId):tasks.find(item=>item.id===workout.id);
+}
+function gymUpdateExerciseLog(workout,exercise,values){
+ if(workout.date!==dateKey(new Date()))return false;
+ const target=gymWorkoutTarget(workout);
+ if(target?.kind!=='workout'||!target.exercises?.some(item=>item.id===exercise.id))return false;
+ target.exerciseLog??={};
+ const log=workout.seriesId?(target.exerciseLog[workout.date]??={}):target.exerciseLog;
+ log[exercise.id]={...log[exercise.id],...values};
+ if(values.weight===null)delete log[exercise.id].weight;
+ workout.exerciseLog=log;
+ save();
+ return true;
+}
+function gymSetToggle(workout,exercise,n,checked){
+ if(workout.date!==dateKey(new Date()))return false;
+ const target=gymWorkoutTarget(workout);
+ if(target?.kind!=='workout'||!target.exercises?.some(item=>item.id===exercise.id))return false;
+ target.exerciseCompletion??={};
+ const marks=workout.seriesId?(target.exerciseCompletion[workout.date]??={}):target.exerciseCompletion;
+ const total=gymSetCount(workout,exercise);
+ if(n<1||n>total)return false;
+ if(marks[exercise.id]){
+  for(let i=1;i<=total;i++)marks[gymSetKey(exercise.id,i)]=true;
+ }
+ if(checked)marks[gymSetKey(exercise.id,n)]=true;
+ else delete marks[gymSetKey(exercise.id,n)];
+ if(Array.from({length:total},(_,i)=>i+1).every(i=>marks[gymSetKey(exercise.id,i)]))marks[exercise.id]=true;
+ else delete marks[exercise.id];
+ workout.exerciseCompletion=marks;
+ const progress=workoutProgress(workout);
+ workout.done=progress.total>0&&progress.done===progress.total;
+ if(workout.seriesId)(target.completed??={})[workout.date]=workout.done;
+ else target.done=workout.done;
+ save();
+ return true;
 }
 // Gym is independent of the date currently selected in the main journal.
 let gymMode='next';
@@ -2347,19 +2412,24 @@ function renderGym(){
   progress.className='gym-progress';
   progress.setAttribute('role','status');
   heading.textContent=`${workout.title} · ${workout.date===todayKey?'Сегодня':labelDate(workout.date)}${workout.time?' · '+workout.time:''}`;
+  const editable=workout.date===todayKey;
   function updateGymProgress(){
-   const {done,total,percent}=workoutProgress(workout);
-   progress.textContent=total?`${done} из ${total} · ${percent}%`:(workout.done?'Выполнено':'');
+   let total=0,done=0;
+   for(const exercise of orderedExercises(workout)){
+    const count=gymSetCount(workout,exercise);
+    total+=count;
+    for(let i=1;i<=count;i++)if(gymSetDone(workout,exercise,i))done++;
+   }
+   progress.textContent=total?`${done} / ${total} подходов · ${Math.round(done/total*100)}%`:'';
   }
   title.append(heading,progress);
   card.append(title);
   updateGymProgress();
-  const exerciseForms=[];
-  function sortGymExercises(){
-   const sorted=[...exerciseForms].sort((a,b)=>Number(a.check.checked)-Number(b.check.checked));
-   for(const [index,{form}] of sorted.entries()){
-    if(card.children[index+1]!==form)card.insertBefore(form,card.children[index+1]??null);
-   }
+  if(!editable){
+   const hint=document.createElement('p');
+   hint.className='gym-planned-details';
+   hint.textContent='Подходы и рабочий вес можно записать в день тренировки.';
+   card.append(hint);
   }
   for(const exercise of orderedExercises(workout)){
    const current=workout.exerciseLog?.[exercise.id];
@@ -2368,97 +2438,100 @@ function renderGym(){
    form.className='gym-exercise';
    const name=document.createElement('h3');
    name.textContent=exercise.name;
-   const header=document.createElement('div');
-   header.className='gym-exercise-heading';
-   const doneLabel=document.createElement('label');
-   doneLabel.className='gym-done';
-   const check=document.createElement('input');
-   check.type='checkbox';
-   check.checked=!!workout.exerciseCompletion?.[exercise.id];
-   check.disabled=!canMarkCompletion(workout.date);
-   check.setAttribute('aria-label','Сделано: '+exercise.name);
-   doneLabel.append(check,'Сделано');
-   form.classList.toggle('gym-exercise-done',check.checked);
-   check.onchange=()=>{
-    if(!markWorkoutExercise(workout,exercise.id,check.checked)){check.checked=!check.checked;return}
-    const scrollTop=document.scrollingElement.scrollTop;
-    form.classList.toggle('gym-exercise-done',check.checked);
-    sortGymExercises();
-    check.focus({preventScroll:true});
-    document.scrollingElement.scrollTop=scrollTop;
-    updateGymProgress();
-   };
-   exerciseForms.push({form,check});
-   header.append(name);
-   if(workout.date===todayKey)header.append(doneLabel);
-   form.append(header);
+   form.append(name);
    if(exercise.details){
     const details=document.createElement('p');
     details.className='gym-planned-details';
     details.textContent=exercise.details;
     form.append(details);
    }
-   form.append(exerciseWeightHint(previous,isPast(workout.date)));
-   if(workout.date!==todayKey){card.append(form);continue}
-   const fields=document.createElement('div');
-   fields.className='gym-fields';
-   const inputs={};
-   const editable=canMarkCompletion(workout.date)&&workout.date<=dateKey(new Date());
-   for(const [key,label,min,max,step] of [['weight','Вес, кг',0,2000,'any'],['reps','Повторы',1,1000,'1'],['sets','Подходы',1,100,'1']]){
-    const field=document.createElement('label');
-    field.textContent=label;
-    const input=document.createElement('input');
-    input.type='number';
-    input.min=min;
-    input.max=max;
-    input.step=step;
-    input.inputMode=key==='weight'?'decimal':'numeric';
-    input.value=current?.[key]??'';
-    input.required=true;
-    input.readOnly=!editable;
-    inputs[key]=input;
-    if(key==='weight')input.dataset.increment='0.5';
-    field.append(editable?numberStepper(input,label):input);
-    fields.append(field);
+   const buttons=document.createElement('div');
+   buttons.className='gym-set-buttons';
+   buttons.setAttribute('role','group');
+   buttons.setAttribute('aria-label','Подходы: '+exercise.name);
+   function renderSetButtons(){
+    const total=gymSetCount(workout,exercise);
+    if(buttons.childElementCount!==total){
+     buttons.replaceChildren();
+     for(let i=1;i<=total;i++){
+      const button=document.createElement('button');
+      button.type='button';
+      button.disabled=!editable;
+      button.setAttribute('aria-label',`${exercise.name}: подход ${i} из ${total}`);
+      button.onclick=()=>{
+       if(!gymSetToggle(workout,exercise,i,!gymSetDone(workout,exercise,i)))return;
+       renderSetButtons();
+       updateGymProgress();
+      };
+      buttons.append(button);
+     }
+    }
+    [...buttons.children].forEach((button,index)=>{
+     const done=gymSetDone(workout,exercise,index+1);
+     button.setAttribute('aria-pressed',String(done));
+     button.textContent=done?'✓':String(index+1);
+    });
    }
-   form.append(fields);
-   const feedback=document.createElement('p');
-   feedback.className='food-status';
-   feedback.setAttribute('role','status');
-   function showVolume(entry){
-    const volume=gymVolume(entry);
-    const delta=previous?volume-gymVolume(previous):0;
-    feedback.textContent=`Объём: ${volume.toLocaleString('ru-RU')} кг`+
-     (previous?` · к прошлой тренировке: ${delta>0?'+':''}${delta.toLocaleString('ru-RU')} кг`:'');
-   }
-   if(current)showVolume(current);
-   else if(previous){
-    feedback.textContent=`Прошлая тренировка: ${previous.weight} кг × ${previous.reps} × ${previous.sets}`;
-   }
-   form.append(feedback);
-   if(editable){
-    const submit=document.createElement('button');
-    submit.type='submit';
-    submit.className='theme-toggle';
-    submit.textContent='Сохранить показатели';
-    form.append(submit);
-    form.onsubmit=event=>{
-     event.preventDefault();
-     if(!canMarkCompletion(workout.date)||workout.date>dateKey(new Date()))return;
-     const target=workout.seriesId?recurring.find(item=>item.id===workout.seriesId):tasks.find(item=>item.id===workout.id);
-     if(!target?.exercises?.some(item=>item.id===exercise.id))return;
-     const values=Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.valueAsNumber]));
-     if(!form.checkValidity()||!Object.values(values).every(Number.isFinite))return;
-     target.exerciseLog??={};
-     const log=workout.seriesId?(target.exerciseLog[workout.date]??={}):target.exerciseLog;
-     log[exercise.id]=values;
-     save();
-     showVolume(values);
+   // Numbered buttons follow the program. If no count was written, allow changing the default.
+   if(editable&&!gymPlannedSetCount(exercise)){
+    const label=document.createElement('label');
+    label.className='gym-weight-row';
+    label.textContent='Всего подходов';
+    const count=document.createElement('input');
+    count.type='number';count.inputMode='numeric';count.min=1;count.max=30;count.step=1;
+    count.value=gymSetCount(workout,exercise);
+    count.onchange=()=>{
+     const before=gymSetCount(workout,exercise),newCount=count.valueAsNumber;
+     if(!count.checkValidity()||!Number.isInteger(newCount)){count.value=before;return}
+     if(!gymUpdateExerciseLog(workout,exercise,{plannedSets:newCount}))return;
+     const marks=workout.exerciseCompletion;
+     // Keep the new total and the whole-exercise completion in sync.
+     if(marks?.[exercise.id]&&newCount>before){
+      for(let i=1;i<=before;i++)marks[gymSetKey(exercise.id,i)]=true;
+      delete marks[exercise.id];
+     }
+     gymSetToggle(workout,exercise,newCount,gymSetDone(workout,exercise,newCount));
+     renderSetButtons();updateGymProgress();
     };
+    label.append(count);form.append(label);
    }
+   form.append(buttons);
+   renderSetButtons();
+   const label=document.createElement('label');
+   label.className='gym-weight-row';
+   label.textContent='Рабочий вес, кг';
+   const weight=document.createElement('input');
+   weight.type='text';weight.inputMode='decimal';weight.maxLength=8;
+   weight.value=Number.isFinite(current?.weight)?String(current.weight).replace('.',','):'';
+   weight.readOnly=!editable;
+   weight.placeholder=Number.isFinite(previous?.weight)?String(previous.weight).replace('.',','):'';
+   label.append(weight);form.append(label);
+   if(previous){
+    const hint=document.createElement('p');
+    hint.className='gym-planned-details';
+    hint.textContent=`Прошлый вес: ${previous.weight.toLocaleString('ru-RU')} кг · ${labelDate(previous.date)}`;
+    form.append(hint);
+   }
+   const feedback=document.createElement('p');
+   feedback.className='food-status gym-weight-status';
+   feedback.setAttribute('role','status');
+   form.append(feedback);
+   const persistWeight=()=>{
+    if(!editable)return;
+    const raw=weight.value.trim().replace(',','.');
+    if(raw&&(!/^\d+(?:\.\d+)?$/.test(raw)||Number(raw)>2000)){
+     feedback.textContent='Введи вес от 0 до 2000 кг.';
+     return;
+    }
+    const value=raw?Number(raw):null;
+    const existing=workout.exerciseLog?.[exercise.id]?.weight??null;
+    if(existing===value)return;
+    if(gymUpdateExerciseLog(workout,exercise,{weight:value}))feedback.textContent=value===null?'Вес очищен':'Вес сохранён';
+   };
+   weight.addEventListener('change',persistWeight);
+   form.onsubmit=event=>{event.preventDefault();persistWeight();document.activeElement?.blur()};
    card.append(form);
   }
-  sortGymExercises();
   if(!workout.exercises?.length){
    const hint=document.createElement('p');
    hint.textContent='Добавь упражнения в настройках задачи.';
