@@ -720,6 +720,16 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
 
 #gym-screen { max-width: 760px; margin-top: 20px; }
 #gym-screen > h1 { margin: 0 0 16px; }
+.gym-switch { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
+.gym-switch .theme-toggle { min-height:44px; }
+.gym-switch [aria-pressed="true"] { border-color:var(--app-accent); font-weight:650; }
+.gym-schedule { list-style:none; margin:0; padding:0; }
+.gym-schedule > li { padding:12px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+.gym-schedule > li:first-child { border-top:0; padding-top:0; }
+.gym-schedule time { display:block; margin-bottom:4px; color:var(--muted); font-size:.86em; }
+.gym-schedule ul { margin:6px 0 0; padding-inline-start:18px; }
+.gym-planned-details { margin:4px 0 8px; color:var(--muted); }
+
 .gym-card > summary { cursor: pointer; font-weight: 650; overflow-wrap: anywhere; }
 .gym-exercise { padding: 14px 0; border-top: 1px solid var(--line); margin-top: 12px; }
 .gym-exercise h3 { margin: 0 0 8px; overflow-wrap: anywhere; }
@@ -1215,6 +1225,10 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
 </section>
 </section><section id="todo-screen" hidden><section class="tasks-panel settings-card"><h1>Список дел</h1><form id="todo-form"><label>Новое дело<input id="todo-title" required maxlength="160" placeholder="Например, купить блокнот"></label><button class="primary" type="submit" id="todo-submit">Добавить</button></form><div id="todo-list"></div></section></section><section id="gym-screen" hidden>
   <h1>Зал</h1>
+  <div class="gym-switch" role="group" aria-label="Раздел зала">
+    <button class="theme-toggle" type="button" id="gym-next" aria-pressed="true" aria-controls="gym-list">Ближайшая</button>
+    <button class="theme-toggle" type="button" id="gym-schedule" aria-pressed="false" aria-controls="gym-list">Расписание</button>
+  </div>
   <div id="gym-list"></div>
 </section>
 <section id="food-screen" hidden>
@@ -1549,7 +1563,7 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.da
  });
  if(settings)showCatalog();
  if(food)renderFood();
- if(gym)renderGym();
+ if(gym){gymMode='next';renderGym()}
  if(!settings&&!food&&!gym&&tab!=='todo'){view=tab;$('#journal-screen').dataset.view=tab;render()}
 }
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{
@@ -2263,23 +2277,76 @@ for(const [id,label] of [['food-quantity','Количество'],['food-calorie
 function gymVolume(entry){
  return entry.weight*entry.reps*entry.sets;
 }
+// Gym is independent of the date currently selected in the main journal.
+let gymMode='next';
+$('#gym-next').onclick=()=>{gymMode='next';renderGym()};
+$('#gym-schedule').onclick=()=>{gymMode='schedule';renderGym()};
+function upcomingGymWorkouts(workouts,current){
+ return workouts.filter(task=>task.kind==='workout'&&task.date>=current).sort((a,b)=>
+  a.date.localeCompare(b.date)||(a.time||'24:00').localeCompare(b.time||'24:00')||
+  (a.dayPosition??Infinity)-(b.dayPosition??Infinity));
+}
+function gymSchedule(panel,workouts,weekEnd){
+ const upcoming=workouts.filter(workout=>workout.date<=weekEnd);
+ const firstDate=workouts[0]?.date;
+ const entries=upcoming.length?upcoming:workouts.filter(workout=>workout.date===firstDate);
+ const list=document.createElement('ul');
+ list.className='gym-schedule';
+ for(const workout of entries){
+  const row=document.createElement('li');
+  const date=document.createElement('time');
+  date.dateTime=workout.date+(workout.time?'T'+workout.time:'');
+  date.textContent=new Date(workout.date+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'})+(workout.time?' · '+workout.time:'');
+  const name=document.createElement('strong');
+  name.textContent=workout.title;
+  row.append(date,name);
+  const exercises=orderedExercises(workout);
+  if(exercises.length){
+   const details=document.createElement('ul');
+   for(const exercise of exercises){
+    const item=document.createElement('li');
+    item.textContent=exercise.name+(exercise.details?' · '+exercise.details:'');
+    details.append(item);
+   }
+   row.append(details);
+  }
+  list.append(row);
+ }
+ const card=document.createElement('section');
+ card.className='tasks-panel settings-card gym-card';
+ card.append(list);
+ panel.append(card);
+}
 function renderGym(){
  if($('#gym-screen').hidden)return;
  const list=$('#gym-list');
- const expanded=new Set([...list.querySelectorAll('details[open]')].map(entry=>entry.dataset.workoutId));
- const workouts=allTasks().filter(task=>task.kind==='workout').sort((a,b)=>b.date.localeCompare(a.date));
+ const isSchedule=gymMode==='schedule';
+ $('#gym-next').setAttribute('aria-pressed',String(!isSchedule));
+ $('#gym-schedule').setAttribute('aria-pressed',String(isSchedule));
+ const now=new Date();
+ const todayKey=dateKey(now);
+ const week=Array.from({length:7},(_,offset)=>{
+  const day=new Date(now);
+  day.setDate(day.getDate()+offset);
+  return dateKey(day);
+ });
+ const workouts=allTasks(week).filter(task=>task.kind==='workout');
+ const upcoming=upcomingGymWorkouts(workouts,todayKey);
  list.replaceChildren();
- for(const workout of workouts){
+ if(isSchedule&&upcoming.length){gymSchedule(list,upcoming,week.at(-1));return}
+ const next=upcoming.find(workout=>!workout.done);
+ const visible=next?[next]:[];
+ for(const workout of visible){
   const card=document.createElement('details');
   card.className='tasks-panel settings-card gym-card';
   card.dataset.workoutId=workout.id;
-  card.open=expanded.has(workout.id);
+  card.open=true;
   const title=document.createElement('summary');
   const heading=document.createElement('span');
   const progress=document.createElement('small');
   progress.className='gym-progress';
   progress.setAttribute('role','status');
-  heading.textContent=`${workout.title} · ${labelDate(workout.date)}`;
+  heading.textContent=`${workout.title} · ${workout.date===todayKey?'Сегодня':labelDate(workout.date)}${workout.time?' · '+workout.time:''}`;
   function updateGymProgress(){
    const {done,total,percent}=workoutProgress(workout);
    progress.textContent=total?`${done} из ${total} · ${percent}%`:(workout.done?'Выполнено':'');
@@ -2322,8 +2389,17 @@ function renderGym(){
     updateGymProgress();
    };
    exerciseForms.push({form,check});
-   header.append(name,doneLabel);
-   form.append(header,exerciseWeightHint(previous,isPast(workout.date)));
+   header.append(name);
+   if(workout.date===todayKey)header.append(doneLabel);
+   form.append(header);
+   if(exercise.details){
+    const details=document.createElement('p');
+    details.className='gym-planned-details';
+    details.textContent=exercise.details;
+    form.append(details);
+   }
+   form.append(exerciseWeightHint(previous,isPast(workout.date)));
+   if(workout.date!==todayKey){card.append(form);continue}
    const fields=document.createElement('div');
    fields.className='gym-fields';
    const inputs={};
@@ -2390,7 +2466,7 @@ function renderGym(){
   }
   list.append(card);
  }
- if(!workouts.length)list.textContent='Здесь появятся задачи с типом «Тренировка».';
+ if(!visible.length)list.textContent=isSchedule?'Нет запланированных тренировок.':'Нет ближайших тренировок. Тренировки можно добавить через новую задачу.';
 }
 
 function renderFood(){
