@@ -1240,7 +1240,7 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
 <dialog id="gym-program-dialog" aria-labelledby="gym-program-title">
   <form id="gym-program-form">
     <div class="section-heading"><h2 id="gym-program-title">Изменить программу</h2><button type="button" class="icon-button" id="gym-program-close" aria-label="Закрыть редактор программы">×</button></div>
-    <p class="series-hint">Сохранение заменит список упражнений в выбранной программе. «Зал» и календарь обновятся вместе, даты не изменятся.</p>
+    <p class="series-hint">Сохранение обновит упражнения в «Зале» и календаре. Для дня без тренировки можно создать еженедельную; даты существующих тренировок не меняются.</p>
     <label>Тренировка для ручного редактирования<select id="gym-program-manual"></select></label>
     <div class="gym-program-actions"><button type="button" class="theme-toggle" id="gym-program-manual-open">Редактировать вручную</button></div>
     <details id="gym-program-import">
@@ -2309,7 +2309,7 @@ function gymWorkoutTarget(workout){
  return workout.seriesId?recurring.find(item=>item.id===workout.seriesId):tasks.find(item=>item.id===workout.id);
 }
 function gymUpdateExerciseLog(workout,exercise,values){
- if(workout.date!==dateKey(new Date()))return false;
+ if(!workout.date||workout.date<dateKey(new Date()))return false;
  const target=gymWorkoutTarget(workout);
  if(target?.kind!=='workout'||!target.exercises?.some(item=>item.id===exercise.id))return false;
  target.exerciseLog??={};
@@ -2368,6 +2368,11 @@ function gymProgramWeek(){
  const today=new Date();
  return Array.from({length:7},(_,offset)=>{const date=new Date(today);date.setDate(date.getDate()+offset);return dateKey(date)});
 }
+function gymProgramNewChoice(day,dates){
+ const date=dates.find(value=>weekdayIndex(value)===day);
+ const title='Зал: '+gymWeekNames[day];
+ return {key:'new:'+day,workout:{title,date,exercises:[]},days:[day],create:true};
+}
 function gymProgramOpen(){
  const keyBefore=storageKey;
  gymProgramEpoch++;
@@ -2380,16 +2385,18 @@ function gymProgramOpen(){
   if(!target)continue;
   if(!choices.has(key))choices.set(key,{key,workout,signature:JSON.stringify(target.exercises??[]),days:workout.seriesId?target.weekdays:[weekdayIndex(workout.date)]});
  }
- gymProgramChoices=[...choices.values()];
+ const existing=[...choices.values()];
+ const missing=gymWeekNames.map((_,day)=>day).filter(day=>!existing.some(choice=>choice.days.includes(day)));
+ gymProgramChoices=[...existing,...missing.map(day=>gymProgramNewChoice(day,days))];
  const selectedId=$('#gym-program-open').dataset.workoutId;
  const current=upcoming.find(task=>task.id===selectedId);
- const selected=current?(current.seriesId?'r:'+current.seriesId:'t:'+current.id):gymProgramChoices[0]?.key;
+ const selected=current?(current.seriesId?'r:'+current.seriesId:'t:'+current.id):existing[0]?.key;
  const manual=$('#gym-program-manual');
  gymProgramOptions(manual,selected??'');
  $('#gym-program-text').value='';
  $('#gym-program-import').open=false;
  gymProgramBusy(false);
- gymProgramStatus.textContent=selected?'':'Сначала добавь задачу с типом «Тренировка» в «Мой день».';
+ gymProgramStatus.textContent=selected?'':'Выбери день новой тренировки или вставь список по дням.';
  gymProgramDraft=[];
  if(selected)gymProgramManual(selected);
  else gymProgramRender();
@@ -2400,21 +2407,21 @@ function gymProgramOptions(select,selected){
  const empty=document.createElement('option');
  empty.value='';empty.textContent='Выбрать тренировку';
  select.replaceChildren(empty);
- for(const {key,workout,days} of gymProgramChoices){
+ for(const {key,workout,days,create} of gymProgramChoices){
   const option=document.createElement('option');
   option.value=key;
-  option.textContent=workout.title+' · '+(workout.seriesId?days.map(day=>weekdays[day]).join(', '):labelDate(workout.date));
+  option.textContent=create?'Создать: '+weekdays[days[0]]+' · каждую неделю':workout.title+' · '+(workout.seriesId?days.map(day=>weekdays[day]).join(', '):weekdays[days[0]]+', '+labelDate(workout.date));
   select.append(option);
  }
  select.value=selected;
- select.required=true;
+ select.required=select.id!=='gym-program-manual';
 }
 function gymProgramManual(key){
  const choice=gymProgramChoices.find(item=>item.key===key);
  if(!choice)return;
- gymProgramDraft=[{title:choice.workout.title,key,rows:orderedExercises(choice.workout).map(row=>({...row}))}];
+ gymProgramDraft=[{title:choice.workout.title,key,rows:choice.create?[gymProgramBlank()]:orderedExercises(choice.workout).map(row=>({...row}))}];
  $('#gym-program-manual').value=key;
- gymProgramStatus.textContent='';
+ gymProgramStatus.textContent=choice.create?'Еженедельная тренировка появится в календаре после сохранения.':'';
  gymProgramRender();
 }
 function gymProgramBlank(){return {name:'',details:''}}
@@ -2475,7 +2482,7 @@ function gymProgramMatch(title){
  const normalized=gymProgramName(title);
  const description=normalized.replace(/^(?:пн|вт|ср|чт|пт|сб|вс|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)(?:\s+|$)/,'').trim();
  const wd=gymProgramWeekday(title);
- const candidates=wd<0?gymProgramChoices:gymProgramChoices.filter(item=>item.days.includes(wd));
+ const candidates=wd<0?gymProgramChoices.filter(item=>!item.create):gymProgramChoices.filter(item=>item.days.includes(wd));
  const exact=candidates.filter(item=>{
   const name=gymProgramName(item.workout.title);
   return name===normalized||!!description&&(name===description||name.replace(/^зал /,'')===description);
@@ -2532,7 +2539,8 @@ function gymProgramApplyPreview(parsed,source){
  const unmapped=gymProgramDraft.some(group=>!group.key);
  gymProgramStatus.textContent=source+' Проверь упражнения и подходы.'+
   (missing?' Где число подходов не указано, поле оставлено пустым.':'')+
-  (unmapped?' Выбери тренировку для каждого блока без назначения.':'');
+  (unmapped?' Выбери тренировку для каждого блока без назначения.':'')+
+  (gymProgramDraft.some(group=>group.key.startsWith('new:'))?' Дни с пометкой «Создать» добавятся в календарь как еженедельные тренировки.':'');
  gymProgramRender();
 }
 $('#gym-program-open').onclick=gymProgramOpen;
@@ -2568,12 +2576,21 @@ $('#gym-program-form').onsubmit=event=>{
  event.preventDefault();
  if(storageKey!==gymProgramAccount){gymProgramStatus.textContent='Аккаунт изменился. Открой редактор заново.';return}
  const updates=[],seen=new Set();
- const today=dateKey(new Date());
+ const dates=gymProgramWeek(), today=dates[0];
+ let upcoming;
  for(const group of gymProgramDraft){
   if(!group.key||seen.has(group.key)){gymProgramStatus.textContent='Выбери отдельную тренировку для каждого блока.';return}
   seen.add(group.key);
-  const choice=gymProgramChoices.find(item=>item.key===group.key), target=gymProgramTarget(group.key);
-  if(!target||target.kind!=='workout'||!choice||JSON.stringify(target.exercises??[])!==choice.signature||
+  const choice=gymProgramChoices.find(item=>item.key===group.key);
+  const target=choice?.create?null:gymProgramTarget(group.key);
+  if(choice?.create){
+   upcoming??=upcomingGymWorkouts(allTasks(dates),today);
+   const day=choice.days[0];
+   if(upcoming.some(workout=>workout.seriesId?gymWorkoutTarget(workout)?.weekdays.includes(day):weekdayIndex(workout.date)===day)){
+    gymProgramStatus.textContent='На этот день уже добавлена тренировка. Открой редактор заново и выбери её.';
+    return;
+   }
+  }else if(!target||target.kind!=='workout'||!choice||JSON.stringify(target.exercises??[])!==choice.signature||
    (group.key.startsWith('r:')?target.endDate&&target.endDate<today:target.date<today)){
    gymProgramStatus.textContent='Программа или дата изменилась. Открой редактор заново, чтобы не потерять другие правки.';
    return;
@@ -2589,10 +2606,17 @@ $('#gym-program-form').onsubmit=event=>{
    if(Number.isInteger(row.plannedSets)&&row.plannedSets>=1&&row.plannedSets<=30)exercise.plannedSets=row.plannedSets;
    return exercise;
   });
-  updates.push({target,exercises,series:group.key.startsWith('r:')});
+  updates.push({target,exercises,series:group.key.startsWith('r:'),create:choice.create?gymProgramNewChoice(choice.days[0],dates):null});
  }
  if(!updates.length)return;
- for(const {target,exercises,series} of updates){
+ for(const {target,exercises,series,create} of updates){
+  if(create){
+   const {title,date}=create.workout;
+   recurring.push({id:crypto.randomUUID(),title,kind:'workout',startDate:date,repeatAnchor:date,
+    repeatInterval:1,weekdays:create.days,priority:'neutral',category:'',categoryColor:defaultCategoryColor,
+    time:'',notes:'',subtasks:[],exercises,completed:{},skipped:[],exerciseCompletion:{},exerciseLog:{}});
+   continue;
+  }
   const editable=series&&isPast(target.startDate)?forkSeries(target):target;
   editable.exercises=exercises;
  }
@@ -2625,7 +2649,6 @@ function renderGym(){
   progress.className='gym-progress';
   progress.setAttribute('role','status');
   heading.textContent=`${workout.title} · ${workout.date===todayKey?'Сегодня':labelDate(workout.date)}${workout.time?' · '+workout.time:''}`;
-  const editable=workout.date===todayKey;
   function updateGymProgress(){
    let total=0,done=0;
    for(const exercise of orderedExercises(workout)){
@@ -2638,12 +2661,6 @@ function renderGym(){
   title.append(heading,progress);
   card.append(title);
   updateGymProgress();
-  if(!editable){
-   const hint=document.createElement('p');
-   hint.className='gym-planned-details';
-   hint.textContent='Рабочий вес можно записать в день тренировки.';
-   card.append(hint);
-  }
   for(const exercise of orderedExercises(workout)){
    const current=workout.exerciseLog?.[exercise.id];
    const previous=previousExercise(workouts,workout,exercise);
@@ -2700,7 +2717,6 @@ function renderGym(){
    const weight=document.createElement('input');
    weight.type='text';weight.inputMode='decimal';weight.maxLength=8;
    weight.value=Number.isFinite(current?.weight)?String(current.weight).replace('.',','):'';
-   weight.readOnly=!editable;
    weight.placeholder=Number.isFinite(previous?.weight)?String(previous.weight).replace('.',','):'';
    label.append(weight);form.append(label);
    if(previous){
@@ -2714,7 +2730,6 @@ function renderGym(){
    feedback.setAttribute('role','status');
    form.append(feedback);
    const persistWeight=()=>{
-    if(!editable)return;
     const raw=weight.value.trim().replace(',','.');
     if(raw&&(!/^\d+(?:\.\d+)?$/.test(raw)||Number(raw)>2000)){
      feedback.textContent='Введи вес от 0 до 2000 кг.';
@@ -2723,8 +2738,9 @@ function renderGym(){
     const value=raw?Number(raw):null;
     const existing=workout.exerciseLog?.[exercise.id]?.weight??null;
     if(existing===value)return;
-    if(gymUpdateExerciseLog(workout,exercise,{weight:value}))feedback.textContent=value===null?'Вес очищен':'Вес сохранён';
+    feedback.textContent=gymUpdateExerciseLog(workout,exercise,{weight:value})?(value===null?'Вес очищен':'Вес сохранён'):'Не удалось записать вес. Обнови страницу и попробуй снова.';
    };
+   weight.addEventListener('input',()=>{feedback.textContent=''});
    weight.addEventListener('change',persistWeight);
    form.onsubmit=event=>{event.preventDefault();persistWeight();document.activeElement?.blur()};
    card.append(form);
