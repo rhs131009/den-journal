@@ -1130,7 +1130,7 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
   .toast { bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 21; }
 }
 </style></head>
-<body><aside class="sidebar"><a class="brand" href="#" aria-label="День — личный ежедневник"><img class="brand-mascot" src="denman-transparent.png" alt="Деньмен — утка в маске с ежедневником"><span class="brand-word">день</span></a><button class="workspace account-workspace" id="account-sidebar" type="button"><div class="avatar" id="account-avatar">Д</div><div><span id="account-name">Личное пространство</span><small id="account-caption">Гостевой режим</small></div></button><div class="nav-label">ЕЖЕДНЕВНИК</div><nav><button class="nav active" data-view="today">◷ <span>Мой день</span></button><button class="nav" data-view="gym" type="button">◇ <span>Зал</span></button><button class="nav" data-view="food" type="button">♧ <span>Еда</span></button><button class="nav" data-view="all">☷ <span>Все задачи</span></button><button class="nav" data-view="todo">☑ <span>Список дел</span><b id="all-count"></b></button><button class="nav" data-view="settings" type="button"><i class="catalog-nav-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></i><span>Каталог</span></button></nav><div class="sidebar-note mascot-note"><button type="button" class="mascot-sticker" id="mascot-button" aria-label="Деньмен машет крылом"><span class="mascot-sprite" aria-hidden="true"></span></button><p>Меняй свою жизнь шаг за шагом.</p></div><div class="local-info"><i></i> <span id="sync-status" role="status">Гостевой режим</span><small id="sync-caption">Данные хранятся в этом браузере</small></div></aside>
+<body><aside class="sidebar"><a class="brand" href="#" aria-label="День — личный ежедневник"><img class="brand-mascot" src="denman-transparent.png" alt="Деньмен — утка в маске с ежедневником"><span class="brand-word">день</span></a><button class="workspace account-workspace" id="account-sidebar" type="button"><div class="avatar" id="account-avatar">Д</div><div><span id="account-name">Личное пространство</span><small id="account-caption">Гостевой режим</small></div></button><div class="nav-label">ЕЖЕДНЕВНИК</div><nav><button class="nav active" data-view="today">◷ <span>Мой день</span></button><button class="nav" data-view="sites" type="button">↗ <span>Сайты</span></button><button class="nav" data-view="all">☷ <span>Все задачи</span></button><button class="nav" data-view="todo">☑ <span>Список дел</span><b id="all-count"></b></button><button class="nav" data-view="settings" type="button"><i class="catalog-nav-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></i><span>Каталог</span></button></nav><div class="sidebar-note mascot-note"><button type="button" class="mascot-sticker" id="mascot-button" aria-label="Деньмен машет крылом"><span class="mascot-sprite" aria-hidden="true"></span></button><p>Меняй свою жизнь шаг за шагом.</p></div><div class="local-info"><i></i> <span id="sync-status" role="status">Гостевой режим</span><small id="sync-caption">Данные хранятся в этом браузере</small></div></aside>
 <main><header><div class="breadcrumb"><img class="mobile-mascot" src="denman-transparent.png" alt="Деньмен"></div><div class="header-actions"><button id="sync-quick" class="sync-strip" type="button" aria-label="Аккаунт и синхронизация"><span class="sync-strip-dot"></span><span><b id="sync-quick-title">Гостевой режим</b><small id="sync-quick-caption">Войди, чтобы сохранять записи на всех устройствах</small></span><span id="sync-quick-action">Войти ↗</span></button><button id="account-open" class="theme-toggle" type="button"><span aria-hidden="true">◎</span><span class="theme-toggle-label" id="account-button-label">Войти</span></button><span class="today-date" id="today-date"></span></div></header><div id="journal-screen" data-view="today"><section class="intro"><button class="primary" id="add-top">＋ Новая задача</button></section>
 <section class="calendar-panel" aria-label="Выбор дня"><div class="calendar-top"><div><span class="eyebrow">ТВОЯ НЕДЕЛЯ</span><h2 id="calendar-range"></h2></div><div class="calendar-controls"><button id="prev-week" aria-label="Предыдущая неделя">‹</button><button id="go-today">Сегодня</button><button id="next-week" aria-label="Следующая неделя">›</button></div></div><div id="day-picker" class="day-picker"></div></section><section class="stats"><article class="analytics-card balance-top"><div class="section-heading"><h2>Баланс задач</h2><span class="chart-label" id="balance-period"></span></div><div class="donut-layout"><div class="donut" id="balance-donut"><div><b id="balance-pct"></b><small>выполнено</small></div></div><div class="legend" id="balance-legend"></div></div></article><article class="stat widget-stat" id="day-progress-card"><div class="stat-title">Прогресс дня <span>◉</span></div><div class="stat-value"><b id="day-pct">0%</b><small id="day-count"></small></div><div class="progress"><i id="day-bar"></i></div></article><article class="stat widget-stat" id="week-progress-card"><div class="stat-title">За эту неделю <span>▦</span></div><div class="stat-value"><b id="week-done">0</b><small id="week-total"></small></div><div class="mini-bars" id="mini-bars"></div></article><article class="stat widget-stat" id="remaining-widget-card"><div class="stat-title">Осталось за день <span aria-hidden="true">◷</span></div><div class="widget-metric" id="widget-remaining-value"></div><p id="widget-remaining-caption">Задачи выбранного дня</p></article><article class="stat widget-stat" id="next-widget-card"><div class="stat-title">Следующая задача <span aria-hidden="true">↗</span></div><div class="widget-metric" id="widget-next-value"></div><p id="widget-next-caption"></p></article><article class="stat widget-stat" id="workouts-widget-card"><div class="stat-title">Тренировки <span aria-hidden="true">◈</span></div><div class="widget-metric" id="widget-workouts-value"></div><p id="widget-workouts-caption">На выбранной неделе</p></article><article class="stat widget-stat" id="active-widget-card"><div class="stat-title">Активные дни <span aria-hidden="true">▦</span></div><div class="widget-metric" id="widget-active-value"></div><p id="widget-active-caption">За последние 7 дней</p></article><article class="stat widget-stat" id="todos-widget-card"><div class="stat-title">Список дел <span aria-hidden="true">☑</span></div><div class="widget-metric" id="widget-todos-value"></div><p id="widget-todos-caption">Дела без даты</p></article></section><input type="hidden" id="focus">
 <div class="content-grid"><section class="tasks-panel"><div class="section-heading"><h2 id="tasks-heading">Планы на сегодня <span id="task-count"></span></h2><button class="icon-button" id="add-small" aria-label="Добавить задачу">＋</button></div><div class="task-toolbar"><span id="remaining"></span></div><div id="task-list"></div><button class="add-row" id="add-bottom">＋ <span>Добавить ещё одну задачу</span></button><div class="task-footer"><span>☁</span> Изменения сохраняются автоматически</div></section><aside class="right-column"><section class="week-panel"><div class="section-heading"><h2>Ритм недели</h2><span>↗</span></div><p id="week-range"></p><div class="chart" id="chart"></div><div class="week-summary" id="week-summary"></div></section><section class="note-panel"><div class="section-heading"><h2>На полях</h2><span>✎</span></div><textarea id="notes" placeholder="Мысли, идеи и всё, что не хочется забыть…" aria-label="Заметки"></textarea><div>МЕСТО ДЛЯ ТВОИХ МЫСЛЕЙ</div></section></aside></div><section class="analytics"><article class="analytics-card" id="category-widget-card"><div class="section-heading"><h2>На что уходит внимание</h2><span class="chart-label">НЕДЕЛЯ</span></div><div id="category-chart" class="category-chart"></div></article><article class="analytics-card" id="activity-widget-card"><div class="section-heading"><h2>Маленькие победы</h2><span class="chart-label">НЕДЕЛЯ</span></div><div id="activity-chart" class="activity-chart"></div><p class="analytics-caption" id="activity-caption"></p></article></section></div><section id="settings-screen" hidden>
@@ -1153,8 +1153,8 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
   </div>
 <section class="tasks-panel settings-card" id="appearance-panel" hidden><h2>Оформление</h2><fieldset class="nav-preferences">
   <legend>Разделы в меню</legend>
-  <label><input type="checkbox" data-nav-option="gym" checked> Зал</label>
-  <label><input type="checkbox" data-nav-option="food" checked> Еда</label>
+  <label><input type="checkbox" data-nav-option="sites" checked> Сайты</label>
+  
   <label><input type="checkbox" data-nav-option="all" checked> Все задачи</label>
   <label><input type="checkbox" data-nav-option="todo" checked> Список дел</label>
 </fieldset><div class="icon-style-settings"><p>Иконка приложения</p><div id="icon-style-options" role="group" aria-label="Иконка приложения"></div><p class="icon-background-label">Фон иконки</p><div id="icon-background-options" class="category-color-options" role="group" aria-label="Фон иконки"></div><p class="app-icon-help">Для новой иконки выбери вариант в Safari перед добавлением на экран «Домой».</p></div><div class="accent-settings"><p>Цвет приложения</p><div id="accent-options" class="category-color-options" role="group" aria-label="Цвет приложения"></div><details class="custom-palette" id="accent-palette"><summary>Свой цвет</summary><div class="palette-square" tabindex="0" aria-label="Насыщенность и яркость: используй стрелки"><span class="palette-cursor" aria-hidden="true"></span></div><div class="palette-hue-track"><input class="palette-hue" type="range" min="0" max="359" aria-label="Цветовой тон"></div><label class="palette-hex"><span class="palette-sample" aria-hidden="true"></span>HEX<input type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Код цвета HEX"></label></details></div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Включить тёмную тему" aria-pressed="false"><span id="theme-icon" aria-hidden="true">☾</span><span class="theme-toggle-label" id="theme-label">Тёмная тема</span></button></section><section class="tasks-panel settings-card" id="account-panel" hidden><div class="section-heading"><h2>Аккаунт</h2></div><p class="account-intro">Один аккаунт — твои планы на телефоне, планшете и компьютере.</p><div id="account-setup" hidden><p class="account-notice">Сервер аккаунтов ещё не подключён. Записи сохраняются в этом браузере.</p></div><div id="account-auth"><div class="filters account-tabs"><button data-auth-mode="login" class="selected">Вход</button><button data-auth-mode="signup">Регистрация</button></div><form id="auth-form"><label>Почта<input type="email" id="auth-email" required autocomplete="username" placeholder="you@example.com"></label><label>Пароль<input type="password" id="auth-password" required minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов"></label><button class="primary" id="auth-submit" type="submit">Войти</button></form></div><div id="account-signed-in" hidden><div class="account-email" id="account-email"></div><section class="personal-id-card" aria-label="Персональный ID"><label for="account-personal-id">Персональный ID</label><div class="personal-id-row"><input id="account-personal-id" readonly aria-label="Твой персональный ID" spellcheck="false"><button id="account-copy-id" type="button" aria-label="Скопировать персональный ID">Копировать</button></div><p>Постоянный ID твоего аккаунта. Одинаковый на всех устройствах.</p><span id="account-copy-status" role="status" aria-live="polite"></span></section><p class="series-hint">Задачи и заметки доступны только в твоём аккаунте.</p><div id="account-sync-feedback" class="account-notice" role="status"></div><div class="account-buttons"><button id="account-sync" class="primary">Синхронизировать</button><button id="account-import" class="account-secondary">Добавить записи из гостевого режима</button><button id="account-export" class="account-secondary">Скачать резервную копию</button><button id="account-logout" class="account-link">Выйти из аккаунта</button></div></div><p id="auth-message" class="auth-message" role="status" aria-live="polite"></p></section><section class="tasks-panel settings-card" id="completed-panel" hidden><h2>Сделанные дела</h2><div id="completed-list"></div></section>
@@ -1257,6 +1257,7 @@ html[data-theme] .primary { color: var(--app-accent-ink, #101513); }
     <button id="gym-program-save" class="primary" type="submit" disabled>Сохранить программу</button>
   </form>
 </dialog>
+<section id="sites-screen" hidden><h1>Сайты</h1><form id="site-form" class="settings-card"><label>Ссылка на сайт<input id="site-url" required placeholder="example.com" inputmode="url"></label><label>Название<input id="site-name" maxlength="80" placeholder="Можно оставить пустым"></label><button class="primary" type="submit">Добавить сайт</button><p id="site-error" role="status"></p></form><div id="site-list" class="catalog-grid"></div></section>
 <section id="food-screen" hidden>
   <h1>Еда</h1>
   <section class="tasks-panel settings-card">
@@ -1574,11 +1575,13 @@ $('#task-form').onsubmit=e=>{
 };$('#task-title').oninput=()=>$('#task-title').setCustomValidity('');
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));render()});function showView(tab){
  const settings=tab==='settings';
+ const sites=tab==='sites';
+ $('#sites-screen').hidden=!sites;
  const food=tab==='food';
  const gym=tab==='gym';
  $('#gym-screen').hidden=!gym;
  $('#food-screen').hidden=!food;
- $('#journal-screen').hidden=settings||food||gym||tab==='todo';
+ $('#journal-screen').hidden=settings||sites||food||gym||tab==='todo';
  $('#todo-screen').hidden=tab!=='todo';
  $('#settings-screen').hidden=!settings;
  document.querySelectorAll('[data-view]').forEach(button=>{
@@ -1590,7 +1593,7 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.da
  if(settings)showCatalog();
  if(food)renderFood();
  if(gym)renderGym();
- if(!settings&&!food&&!gym&&tab!=='todo'){view=tab;$('#journal-screen').dataset.view=tab;render()}
+ if(!settings&&!sites&&!food&&!gym&&tab!=='todo'){view=tab;$('#journal-screen').dataset.view=tab;render()}
 }
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{
  showView(button.dataset.view);
@@ -4113,4 +4116,60 @@ applyAppIcon();
 
 </script><script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.warn);
+</script><style>#site-form{margin-bottom:20px}.site-shortcut{min-width:0}.site-shortcut a{text-decoration:none}.site-shortcut>button{margin:8px 0 16px}</style><script>
+const siteStorageKey='den-website-shortcuts';
+let websiteShortcuts=[];
+try{
+ const stored=JSON.parse(localStorage.getItem(siteStorageKey));
+ if(Array.isArray(stored))websiteShortcuts=stored.filter(site=>{
+  try{return typeof site.name==='string'&&['https:','http:'].includes(new URL(site.url).protocol)}catch{return false}
+ });
+}catch{}
+function renderWebsiteShortcuts(){
+ const list=document.getElementById('site-list');
+ list.replaceChildren();
+ for(const site of websiteShortcuts){
+  const card=document.createElement('div');
+  card.className='site-shortcut';
+  const link=document.createElement('a');
+  link.className='catalog-tile';
+  link.href=site.url;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.textContent=site.name;
+  const remove=document.createElement('button');
+  remove.type='button';
+  remove.className='theme-toggle';
+  remove.textContent='Удалить';
+  remove.setAttribute('aria-label','Удалить '+site.name);
+  remove.onclick=()=>{
+   const next=websiteShortcuts.filter(item=>item!==site);
+   try{localStorage.setItem(siteStorageKey,JSON.stringify(next))}
+   catch{toast('Не удалось сохранить изменения');return}
+   websiteShortcuts=next;
+   renderWebsiteShortcuts();
+  };
+  card.append(link,remove);
+  list.append(card);
+ }
+}
+document.getElementById('site-form').onsubmit=event=>{
+ event.preventDefault();
+ const error=document.getElementById('site-error');
+ const input=document.getElementById('site-url');
+ let url;
+ try{
+  const value=input.value.trim();
+  url=new URL(/^[a-z][a-z0-9+.-]*:/i.test(value)?value:'https://'+value);
+  if(!['http:','https:'].includes(url.protocol)||!url.hostname||url.username||url.password)throw Error();
+ }catch{error.textContent='Введи ссылку на сайт, например example.com';return}
+ const next=[...websiteShortcuts,{url:url.href,name:document.getElementById('site-name').value.trim()||url.hostname}];
+ try{localStorage.setItem(siteStorageKey,JSON.stringify(next))}
+ catch{error.textContent='Не удалось сохранить ссылку в браузере';return}
+ websiteShortcuts=next;
+ error.textContent='';
+ event.target.reset();
+ renderWebsiteShortcuts();
+};
+renderWebsiteShortcuts();
 </script></body></html>
